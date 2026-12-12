@@ -1,25 +1,31 @@
 # Agent Engine Builder
 
-Oracle AI Database Agent Engine용 Agent와 Flow의 명세(Agent Spec JSON)를 설계하고 검토하는 커뮤니티 스킬입니다. 명세를 생성하고 `DBMS_AI_AGENT`로 실행하는 SQL을 작성할 수 있습니다. 포함된 명세는 Agent Spec 26.1.0을 대상으로 합니다.
+English | [한국어](README.ko.md)
 
-## 스킬 설치
+Agent Engine Builder is a community Codex skill for designing and reviewing Agents and Flows for Oracle AI Database Agent Engine. Use it to generate an Agent Spec and write SQL to run it with `DBMS_AI_AGENT`. The included specs target Agent Spec 26.1.0.
 
-저장소를 복제한 뒤, 저장소 루트에서 아래 명령으로 Codex 사용자 스킬 디렉터리에 처음 설치할 수 있습니다.
+## Install the skill
+
+Clone this repository and run these commands from its root for a first-time installation in your Codex user skills directory.
 
 ```sh
 mkdir -p ~/.codex/skills
 test ! -e ~/.codex/skills/agent-engine-builder && cp -R skills/agent-engine-builder ~/.codex/skills/
 ```
 
-새 Codex 세션에서 `$agent-engine-builder`를 호출합니다. 설치 폴더에는 스킬 지침과 참조 문서, 라이선스가 함께 들어 있습니다. [스킬 지침](skills/agent-engine-builder/SKILL.md)
+Start a new Codex session and invoke `$agent-engine-builder`. The installed folder contains the skill instructions, reference guides, and license. [Skill instructions](skills/agent-engine-builder/SKILL.md)
 
-## 예제
+## Examples
 
-- **DB Assistant**는 Oracle 데이터 딕셔너리와 문서 지식을 활용하는 Flow입니다. 예제에서 테이블 DDL, 문서 192개의 지식 적재 SQL, Agent Spec과 청크 갱신 도구를 볼 수 있습니다. [DB Assistant 예제](examples/db-assistant-agent/README.md)
-- 스킬 참조 문서에는 티켓 조회 Agent, 문자열을 그대로 반환하는 Flow, 중복 주문 ID의 입력 위치를 보존하는 병렬 Flow가 있습니다. [Agent와 Flow 작성 예제](skills/agent-engine-builder/references/authoring.md) · [병렬 Flow 예제](skills/agent-engine-builder/references/patterns.md#complete-example-for-a-parallel-batch)
+- **DB Assistant** is a Flow that answers questions using the Oracle data dictionary and documentation. The example includes table definitions, SQL to load 192 source documents, the Agent Spec, and a tool to refresh the document chunks. [DB Assistant example](examples/db-assistant-agent/README.md)
+- The skill guides include a ticket lookup Agent, a Flow that returns its input string, and a parallel Flow that preserves the input positions of duplicate order IDs. [Agent and Flow examples](skills/agent-engine-builder/references/authoring.md) · [Parallel Flow example](skills/agent-engine-builder/references/patterns.md#complete-example-for-a-parallel-batch)
 
-## 출처와 라이선스
+## Maintaining the guides
 
-이 프로젝트는 Oracle의 공식 `oracle-agent-engine-builder` 스킬을 바탕으로 설계·검토·생성·실행 지침을 구성했습니다. 로컬에서 작성한 Agent와 Flow 예제, SQL·OCI 설정 예제, 실행 결과 검증 절차를 추가했습니다. [Oracle 공식 원본과 참조 문서](https://github.com/oracle/skills/tree/ee12fa7d60f6cfd4ec67dc60656a85bde451096a/db/agent-engine)
+Keep the English `README.md` and Korean `README.ko.md` together at the repository root and in each example directory. Add or update both in the same commit when introducing an example or changing commands, prerequisites, or data sources. Link to example guides in the reader's language. Both editions use the same SQL, Agent Specs, and Python tools. The Codex skill instructions and references are in English, and the skill is instructed to reply in the user's language.
 
-이 저장소에서 배포하는 스킬, 문서, 포함된 예제에는 Universal Permissive License(UPL) 1.0이 적용됩니다. 링크로 참조하는 외부 문서는 해당 발행처의 이용 조건을 따릅니다. [프로젝트 라이선스](LICENSE.txt) · [설치 폴더에 포함된 라이선스](skills/agent-engine-builder/LICENSE.md)
+## Source and license
+
+The guidance on designing, reviewing, generating, and running specs builds on Oracle's `oracle-agent-engine-builder` skill. This project adds Agent and Flow examples, SQL and OCI configuration examples, and procedures for verifying results. [Oracle skill and references](https://github.com/oracle/skills/tree/ee12fa7d60f6cfd4ec67dc60656a85bde451096a/db/agent-engine)
+
+The skill, guides, and examples in this repository are distributed under the Universal Permissive License (UPL) 1.0. External documents are subject to their publishers' terms. [Project license](LICENSE.txt) · [License included with the skill](skills/agent-engine-builder/LICENSE.md)
