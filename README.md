@@ -15,7 +15,8 @@ test ! -e ~/.codex/skills/agent-engine-builder && cp -R skills/agent-engine-buil
 
 ## 예제
 
-스킬 참조 문서에서 티켓 조회 Agent, 문자열을 그대로 반환하는 Flow, 중복 주문 ID의 입력 위치를 보존하는 병렬 Flow를 볼 수 있습니다. 별도로 실행할 수 있는 사례별 예제는 추후 추가합니다. [Agent와 Flow 작성 예제](skills/agent-engine-builder/references/authoring.md) · [병렬 Flow 예제](skills/agent-engine-builder/references/patterns.md#complete-example-for-a-parallel-batch) · [사례별 예제 폴더](examples/)
+- **DB Assistant**는 Oracle 데이터 딕셔너리와 문서 지식을 활용하는 Flow입니다. 예제에서 테이블 DDL, 문서 192개의 지식 적재 SQL, Agent Spec과 청크 갱신 도구를 볼 수 있습니다. [DB Assistant 예제](examples/db-assistant-agent/README.md)
+- 스킬 참조 문서에는 티켓 조회 Agent, 문자열을 그대로 반환하는 Flow, 중복 주문 ID의 입력 위치를 보존하는 병렬 Flow가 있습니다. [Agent와 Flow 작성 예제](skills/agent-engine-builder/references/authoring.md) · [병렬 Flow 예제](skills/agent-engine-builder/references/patterns.md#complete-example-for-a-parallel-batch)
 
 ## 출처와 라이선스
 

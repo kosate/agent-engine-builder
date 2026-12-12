@@ -1,0 +1,2007 @@
+{
+  "component_type": "Flow",
+  "id": "db-assistant-v1",
+  "name": "db-assistant-agent",
+  "inputs": [
+    {
+      "title": "request",
+      "type": "string"
+    },
+    {
+      "title": "progress_context",
+      "type": "string",
+      "default": "{}"
+    }
+  ],
+  "outputs": [
+    {
+      "title": "result",
+      "type": "string"
+    }
+  ],
+  "start_node": {
+    "$component_ref": "db-assistant-v1--start"
+  },
+  "nodes": [
+    {
+      "$component_ref": "db-assistant-v1--start"
+    },
+    {
+      "$component_ref": "db-assistant-v1--prepare"
+    },
+    {
+      "$component_ref": "db-assistant-v1--initial"
+    },
+    {
+      "$component_ref": "db-assistant-v1--initial-stop"
+    },
+    {
+      "$component_ref": "db-assistant-v1--initial-error"
+    },
+    {
+      "$component_ref": "db-assistant-v1--input"
+    },
+    {
+      "$component_ref": "db-assistant-v1--mode"
+    },
+    {
+      "$component_ref": "db-assistant-v1--stop"
+    },
+    {
+      "$component_ref": "db-assistant-v1--mode-error"
+    },
+    {
+      "$component_ref": "db-assistant-v1--decide"
+    },
+    {
+      "$component_ref": "db-assistant-v1--collect"
+    },
+    {
+      "$component_ref": "db-assistant-v1--dispatch"
+    },
+    {
+      "$component_ref": "db-assistant-v1--batch-mode"
+    },
+    {
+      "$component_ref": "db-assistant-v1--single"
+    },
+    {
+      "$component_ref": "db-assistant-v1--merge-single"
+    },
+    {
+      "$component_ref": "db-assistant-v1--parallel"
+    },
+    {
+      "$component_ref": "db-assistant-v1--merge-pair"
+    },
+    {
+      "$component_ref": "db-assistant-v1--write"
+    },
+    {
+      "$component_ref": "db-assistant-v1--verify"
+    },
+    {
+      "$component_ref": "db-assistant-v1--verified"
+    },
+    {
+      "$component_ref": "db-assistant-v1--done"
+    },
+    {
+      "$component_ref": "db-assistant-v1--invalid"
+    },
+    {
+      "$component_ref": "db-assistant-v1--repair"
+    },
+    {
+      "$component_ref": "db-assistant-v1--finish"
+    },
+    {
+      "$component_ref": "db-assistant-v1--repaired"
+    }
+  ],
+  "control_flow_connections": [
+    {
+      "component_type": "ControlFlowEdge",
+      "id": "db-assistant-v1--control-0",
+      "name": "db-assistant-v1--control-0",
+      "from_node": {
+        "$component_ref": "db-assistant-v1--start"
+      },
+      "to_node": {
+        "$component_ref": "db-assistant-v1--prepare"
+      },
+      "from_branch": "next"
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "id": "db-assistant-v1--control-1",
+      "name": "db-assistant-v1--control-1",
+      "from_node": {
+        "$component_ref": "db-assistant-v1--prepare"
+      },
+      "to_node": {
+        "$component_ref": "db-assistant-v1--initial"
+      },
+      "from_branch": "next"
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "id": "db-assistant-v1--control-2",
+      "name": "db-assistant-v1--control-2",
+      "from_node": {
+        "$component_ref": "db-assistant-v1--initial"
+      },
+      "to_node": {
+        "$component_ref": "db-assistant-v1--initial-stop"
+      },
+      "from_branch": "STOP"
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "id": "db-assistant-v1--control-3",
+      "name": "db-assistant-v1--control-3",
+      "from_node": {
+        "$component_ref": "db-assistant-v1--initial"
+      },
+      "to_node": {
+        "$component_ref": "db-assistant-v1--initial-error"
+      },
+      "from_branch": "default"
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "id": "db-assistant-v1--control-4",
+      "name": "db-assistant-v1--control-4",
+      "from_node": {
+        "$component_ref": "db-assistant-v1--initial"
+      },
+      "to_node": {
+        "$component_ref": "db-assistant-v1--input"
+      },
+      "from_branch": "READY"
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "id": "db-assistant-v1--control-5",
+      "name": "db-assistant-v1--control-5",
+      "from_node": {
+        "$component_ref": "db-assistant-v1--input"
+      },
+      "to_node": {
+        "$component_ref": "db-assistant-v1--mode"
+      },
+      "from_branch": "next"
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "id": "db-assistant-v1--control-6",
+      "name": "db-assistant-v1--control-6",
+      "from_node": {
+        "$component_ref": "db-assistant-v1--mode"
+      },
+      "to_node": {
+        "$component_ref": "db-assistant-v1--stop"
+      },
+      "from_branch": "STOP"
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "id": "db-assistant-v1--control-7",
+      "name": "db-assistant-v1--control-7",
+      "from_node": {
+        "$component_ref": "db-assistant-v1--mode"
+      },
+      "to_node": {
+        "$component_ref": "db-assistant-v1--mode-error"
+      },
+      "from_branch": "default"
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "id": "db-assistant-v1--control-8",
+      "name": "db-assistant-v1--control-8",
+      "from_node": {
+        "$component_ref": "db-assistant-v1--mode"
+      },
+      "to_node": {
+        "$component_ref": "db-assistant-v1--decide"
+      },
+      "from_branch": "DECIDE"
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "id": "db-assistant-v1--control-9",
+      "name": "db-assistant-v1--control-9",
+      "from_node": {
+        "$component_ref": "db-assistant-v1--decide"
+      },
+      "to_node": {
+        "$component_ref": "db-assistant-v1--collect"
+      },
+      "from_branch": "next"
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "id": "db-assistant-v1--control-10",
+      "name": "db-assistant-v1--control-10",
+      "from_node": {
+        "$component_ref": "db-assistant-v1--collect"
+      },
+      "to_node": {
+        "$component_ref": "db-assistant-v1--dispatch"
+      },
+      "from_branch": "next"
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "id": "db-assistant-v1--control-11",
+      "name": "db-assistant-v1--control-11",
+      "from_node": {
+        "$component_ref": "db-assistant-v1--dispatch"
+      },
+      "to_node": {
+        "$component_ref": "db-assistant-v1--batch-mode"
+      },
+      "from_branch": "next"
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "id": "db-assistant-v1--control-12",
+      "name": "db-assistant-v1--control-12",
+      "from_node": {
+        "$component_ref": "db-assistant-v1--batch-mode"
+      },
+      "to_node": {
+        "$component_ref": "db-assistant-v1--input"
+      },
+      "from_branch": "DONE"
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "id": "db-assistant-v1--control-13",
+      "name": "db-assistant-v1--control-13",
+      "from_node": {
+        "$component_ref": "db-assistant-v1--batch-mode"
+      },
+      "to_node": {
+        "$component_ref": "db-assistant-v1--input"
+      },
+      "from_branch": "default"
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "id": "db-assistant-v1--control-14",
+      "name": "db-assistant-v1--control-14",
+      "from_node": {
+        "$component_ref": "db-assistant-v1--batch-mode"
+      },
+      "to_node": {
+        "$component_ref": "db-assistant-v1--single"
+      },
+      "from_branch": "SINGLE"
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "id": "db-assistant-v1--control-15",
+      "name": "db-assistant-v1--control-15",
+      "from_node": {
+        "$component_ref": "db-assistant-v1--single"
+      },
+      "to_node": {
+        "$component_ref": "db-assistant-v1--merge-single"
+      },
+      "from_branch": "next"
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "id": "db-assistant-v1--control-16",
+      "name": "db-assistant-v1--control-16",
+      "from_node": {
+        "$component_ref": "db-assistant-v1--merge-single"
+      },
+      "to_node": {
+        "$component_ref": "db-assistant-v1--dispatch"
+      },
+      "from_branch": "next"
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "id": "db-assistant-v1--control-17",
+      "name": "db-assistant-v1--control-17",
+      "from_node": {
+        "$component_ref": "db-assistant-v1--batch-mode"
+      },
+      "to_node": {
+        "$component_ref": "db-assistant-v1--parallel"
+      },
+      "from_branch": "PAIR"
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "id": "db-assistant-v1--control-18",
+      "name": "db-assistant-v1--control-18",
+      "from_node": {
+        "$component_ref": "db-assistant-v1--parallel"
+      },
+      "to_node": {
+        "$component_ref": "db-assistant-v1--merge-pair"
+      },
+      "from_branch": "next"
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "id": "db-assistant-v1--control-19",
+      "name": "db-assistant-v1--control-19",
+      "from_node": {
+        "$component_ref": "db-assistant-v1--merge-pair"
+      },
+      "to_node": {
+        "$component_ref": "db-assistant-v1--dispatch"
+      },
+      "from_branch": "next"
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "id": "db-assistant-v1--control-20",
+      "name": "db-assistant-v1--control-20",
+      "from_node": {
+        "$component_ref": "db-assistant-v1--mode"
+      },
+      "to_node": {
+        "$component_ref": "db-assistant-v1--write"
+      },
+      "from_branch": "WRITE"
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "id": "db-assistant-v1--control-21",
+      "name": "db-assistant-v1--control-21",
+      "from_node": {
+        "$component_ref": "db-assistant-v1--write"
+      },
+      "to_node": {
+        "$component_ref": "db-assistant-v1--verify"
+      },
+      "from_branch": "next"
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "id": "db-assistant-v1--control-22",
+      "name": "db-assistant-v1--control-22",
+      "from_node": {
+        "$component_ref": "db-assistant-v1--verify"
+      },
+      "to_node": {
+        "$component_ref": "db-assistant-v1--verified"
+      },
+      "from_branch": "next"
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "id": "db-assistant-v1--control-23",
+      "name": "db-assistant-v1--control-23",
+      "from_node": {
+        "$component_ref": "db-assistant-v1--verified"
+      },
+      "to_node": {
+        "$component_ref": "db-assistant-v1--done"
+      },
+      "from_branch": "DONE"
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "id": "db-assistant-v1--control-24",
+      "name": "db-assistant-v1--control-24",
+      "from_node": {
+        "$component_ref": "db-assistant-v1--verified"
+      },
+      "to_node": {
+        "$component_ref": "db-assistant-v1--invalid"
+      },
+      "from_branch": "default"
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "id": "db-assistant-v1--control-25",
+      "name": "db-assistant-v1--control-25",
+      "from_node": {
+        "$component_ref": "db-assistant-v1--verified"
+      },
+      "to_node": {
+        "$component_ref": "db-assistant-v1--repair"
+      },
+      "from_branch": "REPAIR"
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "id": "db-assistant-v1--control-26",
+      "name": "db-assistant-v1--control-26",
+      "from_node": {
+        "$component_ref": "db-assistant-v1--repair"
+      },
+      "to_node": {
+        "$component_ref": "db-assistant-v1--finish"
+      },
+      "from_branch": "next"
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "id": "db-assistant-v1--control-27",
+      "name": "db-assistant-v1--control-27",
+      "from_node": {
+        "$component_ref": "db-assistant-v1--finish"
+      },
+      "to_node": {
+        "$component_ref": "db-assistant-v1--repaired"
+      },
+      "from_branch": "next"
+    }
+  ],
+  "data_flow_connections": [
+    {
+      "component_type": "DataFlowEdge",
+      "id": "db-assistant-v1--data-0",
+      "name": "db-assistant-v1--data-0",
+      "source_node": {
+        "$component_ref": "db-assistant-v1--start"
+      },
+      "source_output": "request",
+      "destination_node": {
+        "$component_ref": "db-assistant-v1--prepare"
+      },
+      "destination_input": "request"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "id": "db-assistant-v1--data-1",
+      "name": "db-assistant-v1--data-1",
+      "source_node": {
+        "$component_ref": "db-assistant-v1--start"
+      },
+      "source_output": "progress_context",
+      "destination_node": {
+        "$component_ref": "db-assistant-v1--prepare"
+      },
+      "destination_input": "progress_context"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "id": "db-assistant-v1--data-2",
+      "name": "db-assistant-v1--data-2",
+      "source_node": {
+        "$component_ref": "db-assistant-v1--prepare"
+      },
+      "source_output": "decision",
+      "destination_node": {
+        "$component_ref": "db-assistant-v1--initial"
+      },
+      "destination_input": "decision"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "id": "db-assistant-v1--data-3",
+      "name": "db-assistant-v1--data-3",
+      "source_node": {
+        "$component_ref": "db-assistant-v1--prepare"
+      },
+      "source_output": "result",
+      "destination_node": {
+        "$component_ref": "db-assistant-v1--initial-stop"
+      },
+      "destination_input": "result"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "id": "db-assistant-v1--data-4",
+      "name": "db-assistant-v1--data-4",
+      "source_node": {
+        "$component_ref": "db-assistant-v1--prepare"
+      },
+      "source_output": "result",
+      "destination_node": {
+        "$component_ref": "db-assistant-v1--initial-error"
+      },
+      "destination_input": "result"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "id": "db-assistant-v1--data-5",
+      "name": "db-assistant-v1--data-5",
+      "source_node": {
+        "$component_ref": "db-assistant-v1--input"
+      },
+      "source_output": "decision",
+      "destination_node": {
+        "$component_ref": "db-assistant-v1--mode"
+      },
+      "destination_input": "decision"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "id": "db-assistant-v1--data-6",
+      "name": "db-assistant-v1--data-6",
+      "source_node": {
+        "$component_ref": "db-assistant-v1--input"
+      },
+      "source_output": "result",
+      "destination_node": {
+        "$component_ref": "db-assistant-v1--stop"
+      },
+      "destination_input": "result"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "id": "db-assistant-v1--data-7",
+      "name": "db-assistant-v1--data-7",
+      "source_node": {
+        "$component_ref": "db-assistant-v1--input"
+      },
+      "source_output": "result",
+      "destination_node": {
+        "$component_ref": "db-assistant-v1--mode-error"
+      },
+      "destination_input": "result"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "id": "db-assistant-v1--data-8",
+      "name": "db-assistant-v1--data-8",
+      "source_node": {
+        "$component_ref": "db-assistant-v1--input"
+      },
+      "source_output": "prompt",
+      "destination_node": {
+        "$component_ref": "db-assistant-v1--decide"
+      },
+      "destination_input": "prompt"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "id": "db-assistant-v1--data-9",
+      "name": "db-assistant-v1--data-9",
+      "source_node": {
+        "$component_ref": "db-assistant-v1--decide"
+      },
+      "source_output": "response",
+      "destination_node": {
+        "$component_ref": "db-assistant-v1--collect"
+      },
+      "destination_input": "response"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "id": "db-assistant-v1--data-10",
+      "name": "db-assistant-v1--data-10",
+      "source_node": {
+        "$component_ref": "db-assistant-v1--dispatch"
+      },
+      "source_output": "decision",
+      "destination_node": {
+        "$component_ref": "db-assistant-v1--batch-mode"
+      },
+      "destination_input": "decision"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "id": "db-assistant-v1--data-11",
+      "name": "db-assistant-v1--data-11",
+      "source_node": {
+        "$component_ref": "db-assistant-v1--dispatch"
+      },
+      "source_output": "task1",
+      "destination_node": {
+        "$component_ref": "db-assistant-v1--single"
+      },
+      "destination_input": "task"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "id": "db-assistant-v1--data-12",
+      "name": "db-assistant-v1--data-12",
+      "source_node": {
+        "$component_ref": "db-assistant-v1--single"
+      },
+      "source_output": "result",
+      "destination_node": {
+        "$component_ref": "db-assistant-v1--merge-single"
+      },
+      "destination_input": "result1"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "id": "db-assistant-v1--data-13",
+      "name": "db-assistant-v1--data-13",
+      "source_node": {
+        "$component_ref": "db-assistant-v1--dispatch"
+      },
+      "source_output": "task1",
+      "destination_node": {
+        "$component_ref": "db-assistant-v1--parallel"
+      },
+      "destination_input": "task1"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "id": "db-assistant-v1--data-14",
+      "name": "db-assistant-v1--data-14",
+      "source_node": {
+        "$component_ref": "db-assistant-v1--dispatch"
+      },
+      "source_output": "task2",
+      "destination_node": {
+        "$component_ref": "db-assistant-v1--parallel"
+      },
+      "destination_input": "task2"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "id": "db-assistant-v1--data-15",
+      "name": "db-assistant-v1--data-15",
+      "source_node": {
+        "$component_ref": "db-assistant-v1--parallel"
+      },
+      "source_output": "result1",
+      "destination_node": {
+        "$component_ref": "db-assistant-v1--merge-pair"
+      },
+      "destination_input": "result1"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "id": "db-assistant-v1--data-16",
+      "name": "db-assistant-v1--data-16",
+      "source_node": {
+        "$component_ref": "db-assistant-v1--parallel"
+      },
+      "source_output": "result2",
+      "destination_node": {
+        "$component_ref": "db-assistant-v1--merge-pair"
+      },
+      "destination_input": "result2"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "id": "db-assistant-v1--data-17",
+      "name": "db-assistant-v1--data-17",
+      "source_node": {
+        "$component_ref": "db-assistant-v1--input"
+      },
+      "source_output": "prompt",
+      "destination_node": {
+        "$component_ref": "db-assistant-v1--write"
+      },
+      "destination_input": "prompt"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "id": "db-assistant-v1--data-18",
+      "name": "db-assistant-v1--data-18",
+      "source_node": {
+        "$component_ref": "db-assistant-v1--write"
+      },
+      "source_output": "response",
+      "destination_node": {
+        "$component_ref": "db-assistant-v1--verify"
+      },
+      "destination_input": "response"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "id": "db-assistant-v1--data-19",
+      "name": "db-assistant-v1--data-19",
+      "source_node": {
+        "$component_ref": "db-assistant-v1--verify"
+      },
+      "source_output": "decision",
+      "destination_node": {
+        "$component_ref": "db-assistant-v1--verified"
+      },
+      "destination_input": "decision"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "id": "db-assistant-v1--data-20",
+      "name": "db-assistant-v1--data-20",
+      "source_node": {
+        "$component_ref": "db-assistant-v1--verify"
+      },
+      "source_output": "result",
+      "destination_node": {
+        "$component_ref": "db-assistant-v1--done"
+      },
+      "destination_input": "result"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "id": "db-assistant-v1--data-21",
+      "name": "db-assistant-v1--data-21",
+      "source_node": {
+        "$component_ref": "db-assistant-v1--verify"
+      },
+      "source_output": "result",
+      "destination_node": {
+        "$component_ref": "db-assistant-v1--invalid"
+      },
+      "destination_input": "result"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "id": "db-assistant-v1--data-22",
+      "name": "db-assistant-v1--data-22",
+      "source_node": {
+        "$component_ref": "db-assistant-v1--verify"
+      },
+      "source_output": "prompt",
+      "destination_node": {
+        "$component_ref": "db-assistant-v1--repair"
+      },
+      "destination_input": "prompt"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "id": "db-assistant-v1--data-23",
+      "name": "db-assistant-v1--data-23",
+      "source_node": {
+        "$component_ref": "db-assistant-v1--repair"
+      },
+      "source_output": "response",
+      "destination_node": {
+        "$component_ref": "db-assistant-v1--finish"
+      },
+      "destination_input": "response"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "id": "db-assistant-v1--data-24",
+      "name": "db-assistant-v1--data-24",
+      "source_node": {
+        "$component_ref": "db-assistant-v1--finish"
+      },
+      "source_output": "result",
+      "destination_node": {
+        "$component_ref": "db-assistant-v1--repaired"
+      },
+      "destination_input": "result"
+    }
+  ],
+  "$referenced_components": {
+    "db-assistant-v1--start": {
+      "component_type": "StartNode",
+      "id": "db-assistant-v1--start",
+      "name": "db-assistant-v1--start",
+      "inputs": [
+        {
+          "title": "request",
+          "type": "string"
+        },
+        {
+          "title": "progress_context",
+          "type": "string",
+          "default": "{}"
+        }
+      ],
+      "outputs": [
+        {
+          "title": "request",
+          "type": "string"
+        },
+        {
+          "title": "progress_context",
+          "type": "string",
+          "default": "{}"
+        }
+      ],
+      "branches": [
+        "next"
+      ]
+    },
+    "db-assistant-v1--prepare-tool": {
+      "component_type": "BuiltinTool",
+      "id": "db-assistant-v1--prepare-tool",
+      "name": "db-assistant-v1--prepare-tool",
+      "inputs": [
+        {
+          "title": "request",
+          "type": "string"
+        },
+        {
+          "title": "progress_context",
+          "type": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "title": "decision",
+          "type": "string"
+        },
+        {
+          "title": "result",
+          "type": "string"
+        }
+      ],
+      "description": "",
+      "executor_name": "Oracle In-DB Agent Executor",
+      "tool_type": "plsql_exec",
+      "configuration": {
+        "schema_name": "YOUR_TOOL_SCHEMA",
+        "package_name": "DBA_FLOW",
+        "procedure_name": "LOOP_PREPARE"
+      }
+    },
+    "db-assistant-v1--prepare": {
+      "component_type": "ToolNode",
+      "id": "db-assistant-v1--prepare",
+      "name": "db-assistant-v1--prepare",
+      "inputs": [
+        {
+          "title": "request",
+          "type": "string"
+        },
+        {
+          "title": "progress_context",
+          "type": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "title": "decision",
+          "type": "string"
+        },
+        {
+          "title": "result",
+          "type": "string"
+        }
+      ],
+      "branches": [
+        "next"
+      ],
+      "tool": {
+        "$component_ref": "db-assistant-v1--prepare-tool"
+      }
+    },
+    "db-assistant-v1--initial": {
+      "component_type": "BranchingNode",
+      "id": "db-assistant-v1--initial",
+      "name": "db-assistant-v1--initial",
+      "inputs": [
+        {
+          "title": "decision",
+          "type": "string"
+        }
+      ],
+      "outputs": [],
+      "branches": [
+        "READY",
+        "STOP",
+        "default"
+      ],
+      "mapping": {
+        "READY": "READY",
+        "STOP": "STOP",
+        "default": "default"
+      }
+    },
+    "db-assistant-v1--initial-stop": {
+      "component_type": "EndNode",
+      "id": "db-assistant-v1--initial-stop",
+      "name": "db-assistant-v1--initial-stop",
+      "inputs": [
+        {
+          "title": "result",
+          "type": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "title": "result",
+          "type": "string"
+        }
+      ],
+      "branches": [],
+      "branch_name": "next"
+    },
+    "db-assistant-v1--initial-error": {
+      "component_type": "EndNode",
+      "id": "db-assistant-v1--initial-error",
+      "name": "db-assistant-v1--initial-error",
+      "inputs": [
+        {
+          "title": "result",
+          "type": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "title": "result",
+          "type": "string"
+        }
+      ],
+      "branches": [],
+      "branch_name": "next"
+    },
+    "db-assistant-v1--input-tool": {
+      "component_type": "BuiltinTool",
+      "id": "db-assistant-v1--input-tool",
+      "name": "db-assistant-v1--input-tool",
+      "inputs": [],
+      "outputs": [
+        {
+          "title": "prompt",
+          "type": "string"
+        },
+        {
+          "title": "decision",
+          "type": "string"
+        },
+        {
+          "title": "result",
+          "type": "string"
+        }
+      ],
+      "description": "",
+      "executor_name": "Oracle In-DB Agent Executor",
+      "tool_type": "plsql_exec",
+      "configuration": {
+        "schema_name": "YOUR_TOOL_SCHEMA",
+        "package_name": "DBA_FLOW",
+        "procedure_name": "LOOP_INPUT"
+      }
+    },
+    "db-assistant-v1--input": {
+      "component_type": "ToolNode",
+      "id": "db-assistant-v1--input",
+      "name": "db-assistant-v1--input",
+      "inputs": [],
+      "outputs": [
+        {
+          "title": "prompt",
+          "type": "string"
+        },
+        {
+          "title": "decision",
+          "type": "string"
+        },
+        {
+          "title": "result",
+          "type": "string"
+        }
+      ],
+      "branches": [
+        "next"
+      ],
+      "tool": {
+        "$component_ref": "db-assistant-v1--input-tool"
+      }
+    },
+    "db-assistant-v1--mode": {
+      "component_type": "BranchingNode",
+      "id": "db-assistant-v1--mode",
+      "name": "db-assistant-v1--mode",
+      "inputs": [
+        {
+          "title": "decision",
+          "type": "string"
+        }
+      ],
+      "outputs": [],
+      "branches": [
+        "DECIDE",
+        "WRITE",
+        "STOP",
+        "default"
+      ],
+      "mapping": {
+        "DECIDE": "DECIDE",
+        "WRITE": "WRITE",
+        "STOP": "STOP",
+        "default": "default"
+      }
+    },
+    "db-assistant-v1--stop": {
+      "component_type": "EndNode",
+      "id": "db-assistant-v1--stop",
+      "name": "db-assistant-v1--stop",
+      "inputs": [
+        {
+          "title": "result",
+          "type": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "title": "result",
+          "type": "string"
+        }
+      ],
+      "branches": [],
+      "branch_name": "next"
+    },
+    "db-assistant-v1--mode-error": {
+      "component_type": "EndNode",
+      "id": "db-assistant-v1--mode-error",
+      "name": "db-assistant-v1--mode-error",
+      "inputs": [
+        {
+          "title": "result",
+          "type": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "title": "result",
+          "type": "string"
+        }
+      ],
+      "branches": [],
+      "branch_name": "next"
+    },
+    "db-assistant-v1--decide": {
+      "component_type": "LlmNode",
+      "id": "db-assistant-v1--decide",
+      "name": "db-assistant-v1--decide",
+      "inputs": [
+        {
+          "title": "prompt",
+          "type": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "title": "response",
+          "type": "string"
+        }
+      ],
+      "branches": [
+        "next"
+      ],
+      "llm_config": {
+        "component_type": "DbmsVectorChainLlmConfig",
+        "id": "db-assistant-v1--decide-model",
+        "name": "db-assistant-v1--decide-model",
+        "provider": "ocigenai",
+        "url": "https://example.invalid/20231130/actions/chat",
+        "model": "YOUR_OCI_MODEL",
+        "credential_name": "YOUR_OCI_CREDENTIAL",
+        "transfer_timeout": 180,
+        "override_admin": true,
+        "default_generation_parameters": {
+          "chatRequest": {
+            "maxCompletionTokens": 8000,
+            "reasoningEffort": "LOW"
+          }
+        }
+      },
+      "prompt_template": "{{prompt}}"
+    },
+    "db-assistant-v1--collect-tool": {
+      "component_type": "BuiltinTool",
+      "id": "db-assistant-v1--collect-tool",
+      "name": "db-assistant-v1--collect-tool",
+      "inputs": [
+        {
+          "title": "response",
+          "type": "string"
+        }
+      ],
+      "outputs": [],
+      "description": "",
+      "executor_name": "Oracle In-DB Agent Executor",
+      "tool_type": "plsql_exec",
+      "configuration": {
+        "schema_name": "YOUR_TOOL_SCHEMA",
+        "package_name": "DBA_FLOW",
+        "procedure_name": "LOOP_PLAN"
+      }
+    },
+    "db-assistant-v1--collect": {
+      "component_type": "ToolNode",
+      "id": "db-assistant-v1--collect",
+      "name": "db-assistant-v1--collect",
+      "inputs": [
+        {
+          "title": "response",
+          "type": "string"
+        }
+      ],
+      "outputs": [],
+      "branches": [
+        "next"
+      ],
+      "tool": {
+        "$component_ref": "db-assistant-v1--collect-tool"
+      }
+    },
+    "db-assistant-v1--dispatch-tool": {
+      "component_type": "BuiltinTool",
+      "id": "db-assistant-v1--dispatch-tool",
+      "name": "db-assistant-v1--dispatch-tool",
+      "inputs": [],
+      "outputs": [
+        {
+          "title": "task1",
+          "type": "string"
+        },
+        {
+          "title": "task2",
+          "type": "string"
+        },
+        {
+          "title": "decision",
+          "type": "string"
+        }
+      ],
+      "description": "",
+      "executor_name": "Oracle In-DB Agent Executor",
+      "tool_type": "plsql_exec",
+      "configuration": {
+        "schema_name": "YOUR_TOOL_SCHEMA",
+        "package_name": "DBA_FLOW",
+        "procedure_name": "LOOP_DISPATCH"
+      }
+    },
+    "db-assistant-v1--dispatch": {
+      "component_type": "ToolNode",
+      "id": "db-assistant-v1--dispatch",
+      "name": "db-assistant-v1--dispatch",
+      "inputs": [],
+      "outputs": [
+        {
+          "title": "task1",
+          "type": "string"
+        },
+        {
+          "title": "task2",
+          "type": "string"
+        },
+        {
+          "title": "decision",
+          "type": "string"
+        }
+      ],
+      "branches": [
+        "next"
+      ],
+      "tool": {
+        "$component_ref": "db-assistant-v1--dispatch-tool"
+      }
+    },
+    "db-assistant-v1--batch-mode": {
+      "component_type": "BranchingNode",
+      "id": "db-assistant-v1--batch-mode",
+      "name": "db-assistant-v1--batch-mode",
+      "inputs": [
+        {
+          "title": "decision",
+          "type": "string"
+        }
+      ],
+      "outputs": [],
+      "branches": [
+        "SINGLE",
+        "PAIR",
+        "DONE",
+        "default"
+      ],
+      "mapping": {
+        "SINGLE": "SINGLE",
+        "PAIR": "PAIR",
+        "DONE": "DONE",
+        "default": "default"
+      }
+    },
+    "db-assistant-v1--single-tool": {
+      "component_type": "BuiltinTool",
+      "id": "db-assistant-v1--single-tool",
+      "name": "db-assistant-v1--single-tool",
+      "inputs": [
+        {
+          "title": "task",
+          "type": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "title": "result",
+          "type": "string"
+        }
+      ],
+      "description": "",
+      "executor_name": "Oracle In-DB Agent Executor",
+      "tool_type": "plsql_exec",
+      "configuration": {
+        "schema_name": "YOUR_TOOL_SCHEMA",
+        "package_name": "DBA_FLOW",
+        "procedure_name": "RUN_TASK"
+      }
+    },
+    "db-assistant-v1--single": {
+      "component_type": "ToolNode",
+      "id": "db-assistant-v1--single",
+      "name": "db-assistant-v1--single",
+      "inputs": [
+        {
+          "title": "task",
+          "type": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "title": "result",
+          "type": "string"
+        }
+      ],
+      "branches": [
+        "next"
+      ],
+      "tool": {
+        "$component_ref": "db-assistant-v1--single-tool"
+      }
+    },
+    "db-assistant-v1--merge-single-tool": {
+      "component_type": "BuiltinTool",
+      "id": "db-assistant-v1--merge-single-tool",
+      "name": "db-assistant-v1--merge-single-tool",
+      "inputs": [
+        {
+          "title": "result1",
+          "type": "string"
+        }
+      ],
+      "outputs": [],
+      "description": "",
+      "executor_name": "Oracle In-DB Agent Executor",
+      "tool_type": "plsql_exec",
+      "configuration": {
+        "schema_name": "YOUR_TOOL_SCHEMA",
+        "package_name": "DBA_FLOW",
+        "procedure_name": "LOOP_MERGE_ONE"
+      }
+    },
+    "db-assistant-v1--merge-single": {
+      "component_type": "ToolNode",
+      "id": "db-assistant-v1--merge-single",
+      "name": "db-assistant-v1--merge-single",
+      "inputs": [
+        {
+          "title": "result1",
+          "type": "string"
+        }
+      ],
+      "outputs": [],
+      "branches": [
+        "next"
+      ],
+      "tool": {
+        "$component_ref": "db-assistant-v1--merge-single-tool"
+      }
+    },
+    "db-assistant-v1--parallel": {
+      "component_type": "ParallelFlowNode",
+      "id": "db-assistant-v1--parallel",
+      "name": "db-assistant-v1--parallel",
+      "inputs": [
+        {
+          "title": "task1",
+          "type": "string"
+        },
+        {
+          "title": "task2",
+          "type": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "title": "result1",
+          "type": "string"
+        },
+        {
+          "title": "result2",
+          "type": "string"
+        }
+      ],
+      "branches": [
+        "next"
+      ],
+      "subflows": [
+        {
+          "component_type": "Flow",
+          "id": "db-assistant-worker-1",
+          "name": "db-assistant-worker-1",
+          "inputs": [
+            {
+              "title": "task1",
+              "type": "string"
+            }
+          ],
+          "outputs": [
+            {
+              "title": "result1",
+              "type": "string"
+            }
+          ],
+          "start_node": {
+            "$component_ref": "db-assistant-worker-1--start"
+          },
+          "nodes": [
+            {
+              "$component_ref": "db-assistant-worker-1--start"
+            },
+            {
+              "$component_ref": "db-assistant-worker-1--execute"
+            },
+            {
+              "$component_ref": "db-assistant-worker-1--end"
+            }
+          ],
+          "control_flow_connections": [
+            {
+              "component_type": "ControlFlowEdge",
+              "id": "db-assistant-worker-1--control-0",
+              "name": "db-assistant-worker-1--control-0",
+              "from_node": {
+                "$component_ref": "db-assistant-worker-1--start"
+              },
+              "to_node": {
+                "$component_ref": "db-assistant-worker-1--execute"
+              },
+              "from_branch": "next"
+            },
+            {
+              "component_type": "ControlFlowEdge",
+              "id": "db-assistant-worker-1--control-1",
+              "name": "db-assistant-worker-1--control-1",
+              "from_node": {
+                "$component_ref": "db-assistant-worker-1--execute"
+              },
+              "to_node": {
+                "$component_ref": "db-assistant-worker-1--end"
+              },
+              "from_branch": "next"
+            }
+          ],
+          "data_flow_connections": [
+            {
+              "component_type": "DataFlowEdge",
+              "id": "db-assistant-worker-1--data-0",
+              "name": "db-assistant-worker-1--data-0",
+              "source_node": {
+                "$component_ref": "db-assistant-worker-1--start"
+              },
+              "source_output": "task1",
+              "destination_node": {
+                "$component_ref": "db-assistant-worker-1--execute"
+              },
+              "destination_input": "task"
+            },
+            {
+              "component_type": "DataFlowEdge",
+              "id": "db-assistant-worker-1--data-1",
+              "name": "db-assistant-worker-1--data-1",
+              "source_node": {
+                "$component_ref": "db-assistant-worker-1--execute"
+              },
+              "source_output": "result",
+              "destination_node": {
+                "$component_ref": "db-assistant-worker-1--end"
+              },
+              "destination_input": "result1"
+            }
+          ],
+          "$referenced_components": {
+            "db-assistant-worker-1--start": {
+              "component_type": "StartNode",
+              "id": "db-assistant-worker-1--start",
+              "name": "db-assistant-worker-1--start",
+              "inputs": [
+                {
+                  "title": "task1",
+                  "type": "string"
+                }
+              ],
+              "outputs": [
+                {
+                  "title": "task1",
+                  "type": "string"
+                }
+              ],
+              "branches": [
+                "next"
+              ]
+            },
+            "db-assistant-worker-1--execute-tool": {
+              "component_type": "BuiltinTool",
+              "id": "db-assistant-worker-1--execute-tool",
+              "name": "db-assistant-worker-1--execute-tool",
+              "inputs": [
+                {
+                  "title": "task",
+                  "type": "string"
+                }
+              ],
+              "outputs": [
+                {
+                  "title": "result",
+                  "type": "string"
+                }
+              ],
+              "description": "",
+              "executor_name": "Oracle In-DB Agent Executor",
+              "tool_type": "plsql_exec",
+              "configuration": {
+                "schema_name": "YOUR_TOOL_SCHEMA",
+                "package_name": "DBA_FLOW",
+                "procedure_name": "RUN_TASK"
+              }
+            },
+            "db-assistant-worker-1--execute": {
+              "component_type": "ToolNode",
+              "id": "db-assistant-worker-1--execute",
+              "name": "db-assistant-worker-1--execute",
+              "inputs": [
+                {
+                  "title": "task",
+                  "type": "string"
+                }
+              ],
+              "outputs": [
+                {
+                  "title": "result",
+                  "type": "string"
+                }
+              ],
+              "branches": [
+                "next"
+              ],
+              "tool": {
+                "$component_ref": "db-assistant-worker-1--execute-tool"
+              }
+            },
+            "db-assistant-worker-1--end": {
+              "component_type": "EndNode",
+              "id": "db-assistant-worker-1--end",
+              "name": "db-assistant-worker-1--end",
+              "inputs": [
+                {
+                  "title": "result1",
+                  "type": "string"
+                }
+              ],
+              "outputs": [
+                {
+                  "title": "result1",
+                  "type": "string"
+                }
+              ],
+              "branches": [],
+              "branch_name": "next"
+            }
+          }
+        },
+        {
+          "component_type": "Flow",
+          "id": "db-assistant-worker-2",
+          "name": "db-assistant-worker-2",
+          "inputs": [
+            {
+              "title": "task2",
+              "type": "string"
+            }
+          ],
+          "outputs": [
+            {
+              "title": "result2",
+              "type": "string"
+            }
+          ],
+          "start_node": {
+            "$component_ref": "db-assistant-worker-2--start"
+          },
+          "nodes": [
+            {
+              "$component_ref": "db-assistant-worker-2--start"
+            },
+            {
+              "$component_ref": "db-assistant-worker-2--execute"
+            },
+            {
+              "$component_ref": "db-assistant-worker-2--end"
+            }
+          ],
+          "control_flow_connections": [
+            {
+              "component_type": "ControlFlowEdge",
+              "id": "db-assistant-worker-2--control-0",
+              "name": "db-assistant-worker-2--control-0",
+              "from_node": {
+                "$component_ref": "db-assistant-worker-2--start"
+              },
+              "to_node": {
+                "$component_ref": "db-assistant-worker-2--execute"
+              },
+              "from_branch": "next"
+            },
+            {
+              "component_type": "ControlFlowEdge",
+              "id": "db-assistant-worker-2--control-1",
+              "name": "db-assistant-worker-2--control-1",
+              "from_node": {
+                "$component_ref": "db-assistant-worker-2--execute"
+              },
+              "to_node": {
+                "$component_ref": "db-assistant-worker-2--end"
+              },
+              "from_branch": "next"
+            }
+          ],
+          "data_flow_connections": [
+            {
+              "component_type": "DataFlowEdge",
+              "id": "db-assistant-worker-2--data-0",
+              "name": "db-assistant-worker-2--data-0",
+              "source_node": {
+                "$component_ref": "db-assistant-worker-2--start"
+              },
+              "source_output": "task2",
+              "destination_node": {
+                "$component_ref": "db-assistant-worker-2--execute"
+              },
+              "destination_input": "task"
+            },
+            {
+              "component_type": "DataFlowEdge",
+              "id": "db-assistant-worker-2--data-1",
+              "name": "db-assistant-worker-2--data-1",
+              "source_node": {
+                "$component_ref": "db-assistant-worker-2--execute"
+              },
+              "source_output": "result",
+              "destination_node": {
+                "$component_ref": "db-assistant-worker-2--end"
+              },
+              "destination_input": "result2"
+            }
+          ],
+          "$referenced_components": {
+            "db-assistant-worker-2--start": {
+              "component_type": "StartNode",
+              "id": "db-assistant-worker-2--start",
+              "name": "db-assistant-worker-2--start",
+              "inputs": [
+                {
+                  "title": "task2",
+                  "type": "string"
+                }
+              ],
+              "outputs": [
+                {
+                  "title": "task2",
+                  "type": "string"
+                }
+              ],
+              "branches": [
+                "next"
+              ]
+            },
+            "db-assistant-worker-2--execute-tool": {
+              "component_type": "BuiltinTool",
+              "id": "db-assistant-worker-2--execute-tool",
+              "name": "db-assistant-worker-2--execute-tool",
+              "inputs": [
+                {
+                  "title": "task",
+                  "type": "string"
+                }
+              ],
+              "outputs": [
+                {
+                  "title": "result",
+                  "type": "string"
+                }
+              ],
+              "description": "",
+              "executor_name": "Oracle In-DB Agent Executor",
+              "tool_type": "plsql_exec",
+              "configuration": {
+                "schema_name": "YOUR_TOOL_SCHEMA",
+                "package_name": "DBA_FLOW",
+                "procedure_name": "RUN_TASK"
+              }
+            },
+            "db-assistant-worker-2--execute": {
+              "component_type": "ToolNode",
+              "id": "db-assistant-worker-2--execute",
+              "name": "db-assistant-worker-2--execute",
+              "inputs": [
+                {
+                  "title": "task",
+                  "type": "string"
+                }
+              ],
+              "outputs": [
+                {
+                  "title": "result",
+                  "type": "string"
+                }
+              ],
+              "branches": [
+                "next"
+              ],
+              "tool": {
+                "$component_ref": "db-assistant-worker-2--execute-tool"
+              }
+            },
+            "db-assistant-worker-2--end": {
+              "component_type": "EndNode",
+              "id": "db-assistant-worker-2--end",
+              "name": "db-assistant-worker-2--end",
+              "inputs": [
+                {
+                  "title": "result2",
+                  "type": "string"
+                }
+              ],
+              "outputs": [
+                {
+                  "title": "result2",
+                  "type": "string"
+                }
+              ],
+              "branches": [],
+              "branch_name": "next"
+            }
+          }
+        }
+      ]
+    },
+    "db-assistant-v1--merge-pair-tool": {
+      "component_type": "BuiltinTool",
+      "id": "db-assistant-v1--merge-pair-tool",
+      "name": "db-assistant-v1--merge-pair-tool",
+      "inputs": [
+        {
+          "title": "result1",
+          "type": "string"
+        },
+        {
+          "title": "result2",
+          "type": "string"
+        }
+      ],
+      "outputs": [],
+      "description": "",
+      "executor_name": "Oracle In-DB Agent Executor",
+      "tool_type": "plsql_exec",
+      "configuration": {
+        "schema_name": "YOUR_TOOL_SCHEMA",
+        "package_name": "DBA_FLOW",
+        "procedure_name": "LOOP_MERGE"
+      }
+    },
+    "db-assistant-v1--merge-pair": {
+      "component_type": "ToolNode",
+      "id": "db-assistant-v1--merge-pair",
+      "name": "db-assistant-v1--merge-pair",
+      "inputs": [
+        {
+          "title": "result1",
+          "type": "string"
+        },
+        {
+          "title": "result2",
+          "type": "string"
+        }
+      ],
+      "outputs": [],
+      "branches": [
+        "next"
+      ],
+      "tool": {
+        "$component_ref": "db-assistant-v1--merge-pair-tool"
+      }
+    },
+    "db-assistant-v1--write-tool": {
+      "component_type": "BuiltinTool",
+      "id": "db-assistant-v1--write-tool",
+      "name": "db-assistant-v1--write-tool",
+      "inputs": [
+        {
+          "title": "prompt",
+          "type": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "title": "response",
+          "type": "string"
+        }
+      ],
+      "description": "",
+      "executor_name": "Oracle In-DB Agent Executor",
+      "tool_type": "plsql_exec",
+      "configuration": {
+        "schema_name": "YOUR_TOOL_SCHEMA",
+        "package_name": "DBA_FLOW",
+        "procedure_name": "LOOP_WRITE"
+      }
+    },
+    "db-assistant-v1--write": {
+      "component_type": "ToolNode",
+      "id": "db-assistant-v1--write",
+      "name": "db-assistant-v1--write",
+      "inputs": [
+        {
+          "title": "prompt",
+          "type": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "title": "response",
+          "type": "string"
+        }
+      ],
+      "branches": [
+        "next"
+      ],
+      "tool": {
+        "$component_ref": "db-assistant-v1--write-tool"
+      }
+    },
+    "db-assistant-v1--verify-tool": {
+      "component_type": "BuiltinTool",
+      "id": "db-assistant-v1--verify-tool",
+      "name": "db-assistant-v1--verify-tool",
+      "inputs": [
+        {
+          "title": "response",
+          "type": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "title": "prompt",
+          "type": "string"
+        },
+        {
+          "title": "decision",
+          "type": "string"
+        },
+        {
+          "title": "result",
+          "type": "string"
+        }
+      ],
+      "description": "",
+      "executor_name": "Oracle In-DB Agent Executor",
+      "tool_type": "plsql_exec",
+      "configuration": {
+        "schema_name": "YOUR_TOOL_SCHEMA",
+        "package_name": "DBA_FLOW",
+        "procedure_name": "LOOP_FINISH"
+      }
+    },
+    "db-assistant-v1--verify": {
+      "component_type": "ToolNode",
+      "id": "db-assistant-v1--verify",
+      "name": "db-assistant-v1--verify",
+      "inputs": [
+        {
+          "title": "response",
+          "type": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "title": "prompt",
+          "type": "string"
+        },
+        {
+          "title": "decision",
+          "type": "string"
+        },
+        {
+          "title": "result",
+          "type": "string"
+        }
+      ],
+      "branches": [
+        "next"
+      ],
+      "tool": {
+        "$component_ref": "db-assistant-v1--verify-tool"
+      }
+    },
+    "db-assistant-v1--verified": {
+      "component_type": "BranchingNode",
+      "id": "db-assistant-v1--verified",
+      "name": "db-assistant-v1--verified",
+      "inputs": [
+        {
+          "title": "decision",
+          "type": "string"
+        }
+      ],
+      "outputs": [],
+      "branches": [
+        "DONE",
+        "REPAIR",
+        "default"
+      ],
+      "mapping": {
+        "DONE": "DONE",
+        "REPAIR": "REPAIR",
+        "default": "default"
+      }
+    },
+    "db-assistant-v1--done": {
+      "component_type": "EndNode",
+      "id": "db-assistant-v1--done",
+      "name": "db-assistant-v1--done",
+      "inputs": [
+        {
+          "title": "result",
+          "type": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "title": "result",
+          "type": "string"
+        }
+      ],
+      "branches": [],
+      "branch_name": "next"
+    },
+    "db-assistant-v1--invalid": {
+      "component_type": "EndNode",
+      "id": "db-assistant-v1--invalid",
+      "name": "db-assistant-v1--invalid",
+      "inputs": [
+        {
+          "title": "result",
+          "type": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "title": "result",
+          "type": "string"
+        }
+      ],
+      "branches": [],
+      "branch_name": "next"
+    },
+    "db-assistant-v1--repair-tool": {
+      "component_type": "BuiltinTool",
+      "id": "db-assistant-v1--repair-tool",
+      "name": "db-assistant-v1--repair-tool",
+      "inputs": [
+        {
+          "title": "prompt",
+          "type": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "title": "response",
+          "type": "string"
+        }
+      ],
+      "description": "",
+      "executor_name": "Oracle In-DB Agent Executor",
+      "tool_type": "plsql_exec",
+      "configuration": {
+        "schema_name": "YOUR_TOOL_SCHEMA",
+        "package_name": "DBA_FLOW",
+        "procedure_name": "LOOP_WRITE"
+      }
+    },
+    "db-assistant-v1--repair": {
+      "component_type": "ToolNode",
+      "id": "db-assistant-v1--repair",
+      "name": "db-assistant-v1--repair",
+      "inputs": [
+        {
+          "title": "prompt",
+          "type": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "title": "response",
+          "type": "string"
+        }
+      ],
+      "branches": [
+        "next"
+      ],
+      "tool": {
+        "$component_ref": "db-assistant-v1--repair-tool"
+      }
+    },
+    "db-assistant-v1--finish-tool": {
+      "component_type": "BuiltinTool",
+      "id": "db-assistant-v1--finish-tool",
+      "name": "db-assistant-v1--finish-tool",
+      "inputs": [
+        {
+          "title": "response",
+          "type": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "title": "prompt",
+          "type": "string"
+        },
+        {
+          "title": "decision",
+          "type": "string"
+        },
+        {
+          "title": "result",
+          "type": "string"
+        }
+      ],
+      "description": "",
+      "executor_name": "Oracle In-DB Agent Executor",
+      "tool_type": "plsql_exec",
+      "configuration": {
+        "schema_name": "YOUR_TOOL_SCHEMA",
+        "package_name": "DBA_FLOW",
+        "procedure_name": "LOOP_FINISH"
+      }
+    },
+    "db-assistant-v1--finish": {
+      "component_type": "ToolNode",
+      "id": "db-assistant-v1--finish",
+      "name": "db-assistant-v1--finish",
+      "inputs": [
+        {
+          "title": "response",
+          "type": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "title": "prompt",
+          "type": "string"
+        },
+        {
+          "title": "decision",
+          "type": "string"
+        },
+        {
+          "title": "result",
+          "type": "string"
+        }
+      ],
+      "branches": [
+        "next"
+      ],
+      "tool": {
+        "$component_ref": "db-assistant-v1--finish-tool"
+      }
+    },
+    "db-assistant-v1--repaired": {
+      "component_type": "EndNode",
+      "id": "db-assistant-v1--repaired",
+      "name": "db-assistant-v1--repaired",
+      "inputs": [
+        {
+          "title": "result",
+          "type": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "title": "result",
+          "type": "string"
+        }
+      ],
+      "branches": [],
+      "branch_name": "next"
+    }
+  },
+  "agentspec_version": "26.1.0"
+}
