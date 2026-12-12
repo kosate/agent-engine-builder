@@ -1,6 +1,5 @@
 """Generate Oracle Skills DB snapshots and SQLcl data files. Python 3.9+.
 
-Snapshot format and section boundaries adapted from nl2sql-agent's corpus.py.
 Copyright (c) 2026 Oracle and/or its affiliates. Licensed under UPL 1.0.
 """
 import argparse
