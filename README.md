@@ -24,6 +24,8 @@ Start a new Codex session and invoke `$agent-engine-builder`. The installed fold
 
 Keep the English `README.md` and Korean `README.ko.md` together at the repository root and in each example directory. Add or update both in the same commit when introducing an example or changing commands, prerequisites, or data sources. Link to example guides in the reader's language. Both editions use the same SQL, Agent Specs, and Python tools. The Codex skill instructions and references are in English, and the skill is instructed to reply in the user's language.
 
+For each example, derive a Mermaid overview and a collapsible full graph from its Agent Spec. For a Flow, follow the declared control edges, branch labels, and nested Flows. For an Agent that selects tools at runtime, connect the model to the tools it can choose. List each tool's role, calling nodes or agent, and input and output ports. If the spec declares no tools, say so. Update the graphs and tool tables in both languages when the spec changes.
+
 ## Source and license
 
 The guidance on designing, reviewing, generating, and running specs builds on Oracle's `oracle-agent-engine-builder` skill. This project adds Agent and Flow examples, SQL and OCI configuration examples, and procedures for verifying results. [Oracle skill and references](https://github.com/oracle/skills/tree/ee12fa7d60f6cfd4ec67dc60656a85bde451096a/db/agent-engine)

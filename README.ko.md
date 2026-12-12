@@ -24,6 +24,8 @@ test ! -e ~/.codex/skills/agent-engine-builder && cp -R skills/agent-engine-buil
 
 루트와 각 예제의 사용자 안내는 같은 폴더에 영어 `README.md`와 한국어 `README.ko.md`로 둡니다. 새 예제를 추가하거나 명령어, 실행 조건, 데이터 출처를 바꿀 때는 두 문서를 같은 커밋에서 갱신합니다. 각 언어판에서 같은 언어의 예제 안내로 연결하고, SQL·Agent Spec·Python 도구는 공통 파일을 사용합니다. Codex 스킬 지침과 참조 문서는 영어이며, 스킬은 사용자의 언어로 답하도록 설정되어 있습니다.
 
+각 예제의 Agent Spec을 기준으로 Mermaid 요약 그래프와 펼쳐 보는 전체 그래프를 작성합니다. Flow는 제어 간선·분기값·하위 Flow를 따라 그리고, 실행 중 모델이 도구를 선택하는 Agent는 모델과 선택 가능한 도구를 연결합니다. 도구별 역할, 호출 노드 또는 Agent, 입력·출력 포트를 표에 적습니다. 도구가 없는 명세는 그 사실을 표시합니다. 명세를 변경할 때 두 언어의 그래프와 도구 표도 함께 갱신합니다.
+
 ## 출처와 라이선스
 
 이 프로젝트는 Oracle의 공식 `oracle-agent-engine-builder` 스킬을 바탕으로 설계·검토·생성·실행 지침을 구성했습니다. 로컬에서 작성한 Agent와 Flow 예제, SQL·OCI 설정 예제, 실행 결과 검증 절차를 추가했습니다. [Oracle 공식 원본과 참조 문서](https://github.com/oracle/skills/tree/ee12fa7d60f6cfd4ec67dc60656a85bde451096a/db/agent-engine)

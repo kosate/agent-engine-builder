@@ -824,7 +824,7 @@
       "tool_type": "plsql_exec",
       "configuration": {
         "schema_name": "YOUR_TOOL_SCHEMA",
-        "package_name": "DBA_FLOW",
+        "package_name": "DB_ASSISTANT_FLOW",
         "procedure_name": "LOOP_PREPARE"
       }
     },
@@ -943,7 +943,7 @@
       "tool_type": "plsql_exec",
       "configuration": {
         "schema_name": "YOUR_TOOL_SCHEMA",
-        "package_name": "DBA_FLOW",
+        "package_name": "DB_ASSISTANT_FLOW",
         "procedure_name": "LOOP_INPUT"
       }
     },
@@ -1089,7 +1089,7 @@
       "tool_type": "plsql_exec",
       "configuration": {
         "schema_name": "YOUR_TOOL_SCHEMA",
-        "package_name": "DBA_FLOW",
+        "package_name": "DB_ASSISTANT_FLOW",
         "procedure_name": "LOOP_PLAN"
       }
     },
@@ -1135,7 +1135,7 @@
       "tool_type": "plsql_exec",
       "configuration": {
         "schema_name": "YOUR_TOOL_SCHEMA",
-        "package_name": "DBA_FLOW",
+        "package_name": "DB_ASSISTANT_FLOW",
         "procedure_name": "LOOP_DISPATCH"
       }
     },
@@ -1210,7 +1210,7 @@
       "tool_type": "plsql_exec",
       "configuration": {
         "schema_name": "YOUR_TOOL_SCHEMA",
-        "package_name": "DBA_FLOW",
+        "package_name": "DB_ASSISTANT_FLOW",
         "procedure_name": "RUN_TASK"
       }
     },
@@ -1253,7 +1253,7 @@
       "tool_type": "plsql_exec",
       "configuration": {
         "schema_name": "YOUR_TOOL_SCHEMA",
-        "package_name": "DBA_FLOW",
+        "package_name": "DB_ASSISTANT_FLOW",
         "procedure_name": "LOOP_MERGE_ONE"
       }
     },
@@ -1429,7 +1429,7 @@
               "tool_type": "plsql_exec",
               "configuration": {
                 "schema_name": "YOUR_TOOL_SCHEMA",
-                "package_name": "DBA_FLOW",
+                "package_name": "DB_ASSISTANT_FLOW",
                 "procedure_name": "RUN_TASK"
               }
             },
@@ -1603,7 +1603,7 @@
               "tool_type": "plsql_exec",
               "configuration": {
                 "schema_name": "YOUR_TOOL_SCHEMA",
-                "package_name": "DBA_FLOW",
+                "package_name": "DB_ASSISTANT_FLOW",
                 "procedure_name": "RUN_TASK"
               }
             },
@@ -1673,7 +1673,7 @@
       "tool_type": "plsql_exec",
       "configuration": {
         "schema_name": "YOUR_TOOL_SCHEMA",
-        "package_name": "DBA_FLOW",
+        "package_name": "DB_ASSISTANT_FLOW",
         "procedure_name": "LOOP_MERGE"
       }
     },
@@ -1720,7 +1720,7 @@
       "tool_type": "plsql_exec",
       "configuration": {
         "schema_name": "YOUR_TOOL_SCHEMA",
-        "package_name": "DBA_FLOW",
+        "package_name": "DB_ASSISTANT_FLOW",
         "procedure_name": "LOOP_WRITE"
       }
     },
@@ -1776,7 +1776,7 @@
       "tool_type": "plsql_exec",
       "configuration": {
         "schema_name": "YOUR_TOOL_SCHEMA",
-        "package_name": "DBA_FLOW",
+        "package_name": "DB_ASSISTANT_FLOW",
         "procedure_name": "LOOP_FINISH"
       }
     },
@@ -1892,7 +1892,7 @@
       "tool_type": "plsql_exec",
       "configuration": {
         "schema_name": "YOUR_TOOL_SCHEMA",
-        "package_name": "DBA_FLOW",
+        "package_name": "DB_ASSISTANT_FLOW",
         "procedure_name": "LOOP_WRITE"
       }
     },
@@ -1948,7 +1948,7 @@
       "tool_type": "plsql_exec",
       "configuration": {
         "schema_name": "YOUR_TOOL_SCHEMA",
-        "package_name": "DBA_FLOW",
+        "package_name": "DB_ASSISTANT_FLOW",
         "procedure_name": "LOOP_FINISH"
       }
     },
