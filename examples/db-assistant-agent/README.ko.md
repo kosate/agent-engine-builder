@@ -8,7 +8,7 @@ DB Assistant는 Oracle 데이터 딕셔너리에서 조회한 값과 문서에�
 
 [![1분 동안 경과 시간이 가장 많이 늘어난 SQL 5개와 각각의 실행 횟수.](demo/top-sql.ko.png)](demo/top-sql.ko.mp4)
 
-운영자가 느려진 업무 화면에 관해 묻습니다. 같은 DB Assistant가 두 컬럼의 승인을 요청하고, 1분간 측정한 뒤, 직전 결과를 근거로 첫 번째 SQL이 1위인 이유를 설명합니다. 영상은 실제 검증 결과를 재현하며 SQL 식별자는 A–E로 표시합니다. [35초 무음 영상 재생 (MP4)](demo/top-sql.ko.mp4) · [SQLcl로 따라 하기](#기존-agent로-업무-화면-지연-조사하기)
+실행 계정이 SQLcl에서 질문을 입력하고 저장 Agent `DB_ASSISTANT_V1`을 직접 호출합니다. `PRINT outputs`로 승인 요청을 확인하고, DBA가 요청을 하나씩 승인할 때마다 다시 측정합니다. 후속 질문은 직전 측정값을 인용합니다. 영상에는 응답을 발췌하고 SQL ID를 A–E로 표시했습니다. [35초 무음 MP4 재생](demo/top-sql.ko.mp4) · [SQLcl로 따라 하기](#기존-agent로-업무-화면-지연-조사하기) · [장면 소스와 검증값](demo/sqlcl-replay/REHEARSAL.md)
 
 ## 워크플로우
 
@@ -322,15 +322,103 @@ DBA가 실행 계정에 `SELECT ON SYS.V_$SQLSTATS`를 부여합니다. 승인�
 
 ### 최초 질문과 후속 질문 실행
 
-대상 PDB의 실행 계정에서 기존 Agent 저장명을 찾아 첫 스크립트에 전달합니다. `PARTIAL`이면 표시된 요청을 검토하고 첫 스크립트를 다시 실행합니다. 측정 성공 후 **같은 SQLcl 세션**에서 기존 배포 환경의 애플리케이션에서 `conversation_context.target_id`로 사용하는 대화 대상 ID를 두 번째 스크립트에 전달합니다.
+대상 PDB의 실행 계정으로 SQLcl 세션을 열고 저장된 이름을 조회합니다. 아래 두 번의 호출에는 검증에 사용한 `DB_ASSISTANT_V1`을 적었습니다. 등록 예제의 기본 이름은 `DB_ASSISTANT_AGENT`입니다. 자신의 조회 결과에 맞춰 두 호출의 이름을 지정하세요.
 
 ```sql
 SELECT agent_name FROM SYS.USER_AI_AGENTS;
-@run/execute_top_sql.sql DB_ASSISTANT_AGENT
-@run/explain_top_sql.sql YOUR_CONVERSATION_TARGET_ID
+SET DEFINE OFF
+SET LONG 1000000
+SET LONGCHUNKSIZE 32767
+VARIABLE question VARCHAR2(4000)
+VARIABLE request_id VARCHAR2(32)
+VARIABLE inputs CLOB
+VARIABLE outputs CLOB
+VARIABLE traces CLOB
 ```
 
-두 스크립트 모두 `DBMS_AI_AGENT.EXECUTE_AGENT`를 호출합니다. 후속 질문은 “1위 SQL은 자주 실행됐나요, 한 번 실행할 때 오래 걸렸나요?”입니다. 직전의 성공한 조회 근거를 `request.conversation_context`로 전달하고 같은 측정 구간을 인용합니다. 측정 작업을 시작할 때 기존 실행 예산이 65초를 초과해야 합니다. [측정 스크립트](run/execute_top_sql.sql) · [후속 질문 스크립트](run/explain_top_sql.sql)
+**1. 1분간 Top SQL 측정.** 질문을 `request.question`에 넣고, 요청 ID를 `progress_context`에 넣습니다. 두 입력 포트의 `value`는 각각 직렬화한 JSON 문자열입니다. 측정 도구에는 65초를 초과하는 실행 예산이 필요합니다.
+
+```sql
+EXEC :question := '업무 화면이 느립니다. 지금부터 1분간 경과 시간이 가장 많이 늘어난 SQL 5개와 각각의 실행 횟수를 알려주세요.';
+DECLARE
+    request_text VARCHAR2(4000);
+    progress_text VARCHAR2(4000);
+BEGIN
+    :request_id := LOWER(RAWTOHEX(SYS_GUID()));
+    SELECT JSON_OBJECT('question' VALUE :question),
+           JSON_OBJECT('request_id' VALUE :request_id, 'enabled' VALUE 'false' FORMAT JSON)
+    INTO request_text, progress_text FROM dual;
+    SELECT JSON_ARRAY(
+        JSON_OBJECT('name' VALUE 'request', 'value' VALUE request_text),
+        JSON_OBJECT('name' VALUE 'progress_context', 'value' VALUE progress_text)
+        RETURNING CLOB)
+    INTO :inputs FROM dual;
+END;
+/
+EXEC :outputs := DBMS_AI_AGENT.EXECUTE_AGENT(agent_name => 'DB_ASSISTANT_V1', inputs => :inputs, traces => :traces);
+PRINT outputs
+```
+
+함수 반환값은 `:outputs`에 저장됩니다. `PRINT outputs`는 응답 전체를 출력하고 아래 쿼리는 안쪽의 `result`를 펼쳐 보여 줍니다. `PARTIAL`이면 DBA가 별도 세션에서 표시된 요청 번호를 검토·승인하고 커밋합니다. 실행 계정은 1단계 전체를 다시 실행해 새 요청 ID를 발급합니다. `SUCCEEDED`와 측정 행을 확인하면 같은 세션에서 2단계로 진행하세요.
+
+```sql
+SELECT JSON_VALUE(:outputs, '$.result' RETURNING CLOB) AS result FROM dual;
+```
+
+**2. 같은 Agent에 1위의 이유 묻기.** 대상 ID에는 애플리케이션에서 사용하는 `conversation_context.target_id`를 입력하세요. 직전 응답의 `executed_queries`에서 성공한 측정과 UTC 종료 시각을 가져와 후속 질문과 함께 전달합니다. 답변에서는 `sources`의 `origin = HISTORY`와 `tool_calls = 0`을 확인하세요.
+
+```sql
+VARIABLE target_id VARCHAR2(128)
+EXEC :target_id := 'YOUR_CONVERSATION_TARGET_ID';
+EXEC :question := '방금 측정에서 1위 SQL은 자주 실행됐나요, 한 번에 오래 걸렸나요? 다른 SQL과 비교해 주세요.';
+DECLARE
+    result_text CLOB;
+    prior_result JSON_OBJECT_T;
+    queries JSON_ARRAY_T;
+    evidence JSON_OBJECT_T;
+    measurement JSON_OBJECT_T;
+    matches JSON_ARRAY_T := JSON_ARRAY_T();
+    turn JSON_OBJECT_T := JSON_OBJECT_T();
+    turns JSON_ARRAY_T := JSON_ARRAY_T();
+    ctx JSON_OBJECT_T := JSON_OBJECT_T();
+    request_doc JSON_OBJECT_T := JSON_OBJECT_T();
+    request_text CLOB;
+BEGIN
+    SELECT JSON_VALUE(:outputs, '$.result' RETURNING CLOB ERROR ON ERROR ERROR ON EMPTY)
+    INTO result_text FROM dual;
+    prior_result := JSON_OBJECT_T.parse(result_text);
+    queries := prior_result.get_array('executed_queries');
+    IF prior_result.get_string('status') <> 'SUCCEEDED' OR queries IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20115, 'Run the approved measurement first');
+    END IF;
+    FOR i IN 0..queries.get_size()-1 LOOP
+        evidence := TREAT(queries.get(i) AS JSON_OBJECT_T);
+        IF evidence.get_string('tool') = 'top_sql_60s' AND evidence.get_string('status') = 'SUCCEEDED' THEN
+            matches.append(evidence);
+            measurement := evidence.get_object('data');
+        END IF;
+    END LOOP;
+    IF matches.get_size() <> 1 OR measurement IS NULL OR NVL(measurement.get_number('row_count'), 0) < 1 THEN
+        RAISE_APPLICATION_ERROR(-20115, 'The previous measurement has no ranked rows');
+    END IF;
+    turn.put('observed_at', measurement.get_string('ended_at'));
+    turn.put('request_id', :request_id);
+    turn.put('executed_queries', matches);
+    turns.append(turn);
+    ctx.put('target_id', :target_id);
+    ctx.put('turns', turns);
+    request_doc.put('conversation_context', ctx);
+    request_doc.put('question', :question);
+    request_text := request_doc.to_clob();
+    SELECT JSON_ARRAY(JSON_OBJECT('name' VALUE 'request', 'value' VALUE request_text RETURNING CLOB)
+                      RETURNING CLOB) INTO :inputs FROM dual;
+END;
+/
+EXEC :outputs := DBMS_AI_AGENT.EXECUTE_AGENT(agent_name => 'DB_ASSISTANT_V1', inputs => :inputs, traces => :traces);
+PRINT outputs
+```
+
+같은 작업을 스크립트로 실행할 수도 있습니다. [측정 스크립트](run/execute_top_sql.sql) · [후속 질문 스크립트](run/explain_top_sql.sql)
 
 도구는 호출자 권한으로 현재 인스턴스에서 통계를 60초 간격으로 두 번 읽습니다. 두 시점에 모두 있는 SQL ID를 대상으로 카운터가 감소하거나 경과 시간 증가량이 0인 항목을 제외합니다. 경과 시간 증가량 내림차순, 동률이면 SQL ID 순으로 정렬해 UTC 측정 시각과 최대 5행을 반환합니다. 진행 중인 실행의 횟수 증가분은 0일 수 있습니다. 건당 경과 시간은 실행 횟수 증가분이 양수일 때만 계산하는 구간 참고값입니다. 병렬 실행에서는 작업자들의 시간이 누적될 수 있습니다. [측정 도구](run/install_top_sql_task.sql) · [Oracle 컬럼 정의](https://docs.oracle.com/en/database/oracle/oracle-database/26/refrn/V-SQLSTATS.html)
 
@@ -348,7 +436,7 @@ SELECT agent_name FROM SYS.USER_AI_AGENTS;
 
 후속 질문에서 Agent는 도구 호출 0회로 직전 측정값을 인용했습니다. SQL B가 A보다 약 89배 자주 실행됐지만, 건당 경과 시간의 구간 추정치는 A가 약 15.71ms, B가 약 0.032ms였습니다. A가 더 많은 경과 시간을 누적한 이유를 보여 줍니다. 실제로 해당 화면이 A를 호출했는지는 애플리케이션 기록과 대조해야 합니다.
 
-기존 배포의 허용 목록으로 다시 실행해도 60.739초 동안 5행을 반환했습니다. 같은 세션에서 이어진 후속 질문은 추가 호출 없이 동일한 관측값을 인용했습니다. 원래의 잠금 대기 질문도 성공했고, 당시 대기 세션은 0개였습니다.
+한국어 직접 호출 예제를 별도로 검증했습니다. 2026년 12월 13일 승인된 실행 계정에서 08:39:25.994–08:40:26.733 UTC의 5행을 받았습니다. 첫 응답은 `SUCCEEDED`와 도구 호출 1회, 후속 응답은 `SUCCEEDED`, `HISTORY`, 도구 호출 0회였습니다. 잠금 대기 질문의 별도 검증에서도 실행에 성공했고, 당시 대기 세션은 0개였습니다.
 
 ## 유지보수자가 지식 SQL 갱신하기
 

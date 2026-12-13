@@ -8,7 +8,7 @@ DB Assistant is a Flow that answers questions using observations from the Oracle
 
 [![Five SQL statements ranked by elapsed time added during one minute, with execution counts.](demo/top-sql.en.png)](demo/top-sql.en.mp4)
 
-An operator reports slow screens. The same DB Assistant requests two column approvals, measures the next minute, and uses that observation to explain why the first statement ranked highest. The replay uses a verified database run and labels the statements SQL A–E. [Play the 35-second silent video (MP4)](demo/top-sql.en.mp4) · [Run it with SQLcl](#investigate-slow-application-screens-with-the-existing-agent)
+The runtime user types a question in SQLcl, calls the stored Agent `DB_ASSISTANT_V1` directly, and inspects the response with `PRINT outputs`. Each DBA approval is followed by a retry. The follow-up cites the measured rows. The replay shows response excerpts and aliases SQL IDs as A–E. [Play the 35-second silent MP4](demo/top-sql.en.mp4) · [Run it with SQLcl](#investigate-slow-application-screens-with-the-existing-agent) · [Scene and verified values](demo/sqlcl-replay/REHEARSAL.md)
 
 ## Workflow
 
@@ -322,15 +322,103 @@ A DBA grants the runtime account `SELECT ON SYS.V_$SQLSTATS`. The reviewer needs
 
 ### Run the question and the follow-up
 
-Use the runtime account in the target PDB. Find the Agent’s registered name and pass it to the first script. After a `PARTIAL` answer, review the listed requests and run that script again. After a successful measurement, run the second script **in the same SQLcl session** with the target ID your application uses for `conversation_context.target_id`.
+Open one SQLcl session as the runtime user in the target PDB. Look up the registered name. Both calls below use `DB_ASSISTANT_V1`, the name used for verification. The registration example defaults to `DB_ASSISTANT_AGENT`. Use the name your query returns in both calls.
 
 ```sql
 SELECT agent_name FROM SYS.USER_AI_AGENTS;
-@run/execute_top_sql.sql DB_ASSISTANT_AGENT
-@run/explain_top_sql.sql YOUR_CONVERSATION_TARGET_ID
+SET DEFINE OFF
+SET LONG 1000000
+SET LONGCHUNKSIZE 32767
+VARIABLE question VARCHAR2(4000)
+VARIABLE request_id VARCHAR2(32)
+VARIABLE inputs CLOB
+VARIABLE outputs CLOB
+VARIABLE traces CLOB
 ```
 
-Both scripts call `DBMS_AI_AGENT.EXECUTE_AGENT`. The second asks whether the first-ranked statement ran frequently or accumulated more elapsed time per execution. It sends the previous successful observation in `request.conversation_context` and cites that interval. The portion of the execution budget available to the sampling action must exceed 65 seconds. [Measurement script](run/execute_top_sql.sql) · [Follow-up script](run/explain_top_sql.sql)
+**1. Measure the next minute.** Put the question in `request.question` and the request ID in `progress_context`. Each named input carries a serialized JSON string as its `value`. The sampler needs more than 65 seconds of remaining execution budget.
+
+```sql
+EXEC :question := 'Our screens are slow. Over the next minute, show the five SQL statements with the largest elapsed-time increase and how many times each ran.';
+DECLARE
+    request_text VARCHAR2(4000);
+    progress_text VARCHAR2(4000);
+BEGIN
+    :request_id := LOWER(RAWTOHEX(SYS_GUID()));
+    SELECT JSON_OBJECT('question' VALUE :question),
+           JSON_OBJECT('request_id' VALUE :request_id, 'enabled' VALUE 'false' FORMAT JSON)
+    INTO request_text, progress_text FROM dual;
+    SELECT JSON_ARRAY(
+        JSON_OBJECT('name' VALUE 'request', 'value' VALUE request_text),
+        JSON_OBJECT('name' VALUE 'progress_context', 'value' VALUE progress_text)
+        RETURNING CLOB)
+    INTO :inputs FROM dual;
+END;
+/
+EXEC :outputs := DBMS_AI_AGENT.EXECUTE_AGENT(agent_name => 'DB_ASSISTANT_V1', inputs => :inputs, traces => :traces);
+PRINT outputs
+```
+
+The function stores its return value in `:outputs`. `PRINT outputs` prints the envelope. The query below decodes its `result` field. For `PARTIAL`, have the DBA review the listed requests and commit the approvals in a separate session. Rerun all of step 1 to generate a fresh request ID. Continue in the same runtime session after you see `SUCCEEDED` and measured rows.
+
+```sql
+SELECT JSON_VALUE(:outputs, '$.result' RETURNING CLOB) AS result FROM dual;
+```
+
+**2. Ask the same Agent why the first row ranked highest.** Set the target ID to your application’s `conversation_context.target_id`. Extract the successful observation from the previous response’s `executed_queries` and send it with its UTC end time and the follow-up question. Look for `origin = HISTORY` in `sources` and `tool_calls = 0` in the answer.
+
+```sql
+VARIABLE target_id VARCHAR2(128)
+EXEC :target_id := 'YOUR_CONVERSATION_TARGET_ID';
+EXEC :question := 'In that measurement, did the first-ranked SQL run often or take longer per execution? Compare it with the other rows.';
+DECLARE
+    result_text CLOB;
+    prior_result JSON_OBJECT_T;
+    queries JSON_ARRAY_T;
+    evidence JSON_OBJECT_T;
+    measurement JSON_OBJECT_T;
+    matches JSON_ARRAY_T := JSON_ARRAY_T();
+    turn JSON_OBJECT_T := JSON_OBJECT_T();
+    turns JSON_ARRAY_T := JSON_ARRAY_T();
+    ctx JSON_OBJECT_T := JSON_OBJECT_T();
+    request_doc JSON_OBJECT_T := JSON_OBJECT_T();
+    request_text CLOB;
+BEGIN
+    SELECT JSON_VALUE(:outputs, '$.result' RETURNING CLOB ERROR ON ERROR ERROR ON EMPTY)
+    INTO result_text FROM dual;
+    prior_result := JSON_OBJECT_T.parse(result_text);
+    queries := prior_result.get_array('executed_queries');
+    IF prior_result.get_string('status') <> 'SUCCEEDED' OR queries IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20115, 'Run the approved measurement first');
+    END IF;
+    FOR i IN 0..queries.get_size()-1 LOOP
+        evidence := TREAT(queries.get(i) AS JSON_OBJECT_T);
+        IF evidence.get_string('tool') = 'top_sql_60s' AND evidence.get_string('status') = 'SUCCEEDED' THEN
+            matches.append(evidence);
+            measurement := evidence.get_object('data');
+        END IF;
+    END LOOP;
+    IF matches.get_size() <> 1 OR measurement IS NULL OR NVL(measurement.get_number('row_count'), 0) < 1 THEN
+        RAISE_APPLICATION_ERROR(-20115, 'The previous measurement has no ranked rows');
+    END IF;
+    turn.put('observed_at', measurement.get_string('ended_at'));
+    turn.put('request_id', :request_id);
+    turn.put('executed_queries', matches);
+    turns.append(turn);
+    ctx.put('target_id', :target_id);
+    ctx.put('turns', turns);
+    request_doc.put('conversation_context', ctx);
+    request_doc.put('question', :question);
+    request_text := request_doc.to_clob();
+    SELECT JSON_ARRAY(JSON_OBJECT('name' VALUE 'request', 'value' VALUE request_text RETURNING CLOB)
+                      RETURNING CLOB) INTO :inputs FROM dual;
+END;
+/
+EXEC :outputs := DBMS_AI_AGENT.EXECUTE_AGENT(agent_name => 'DB_ASSISTANT_V1', inputs => :inputs, traces => :traces);
+PRINT outputs
+```
+
+The same operations are available as shortcuts. [Measurement script](run/execute_top_sql.sql) · [Follow-up script](run/explain_top_sql.sql)
 
 The tool samples the current instance twice, 60 seconds apart, under the caller’s privileges. It matches SQL IDs seen in both samples, excludes decreasing counters and zero elapsed-time increases, and sorts by elapsed-time increase with SQL ID as a stable tie-breaker. It returns UTC sample times and up to five rows. Execution counts can be zero for in-flight work. The ratio of elapsed-time increase to execution-count increase is an interval estimate and is defined only for a positive count. Parallel execution can accumulate time across workers. [Sampler](run/install_top_sql_task.sql) · [Oracle column definitions](https://docs.oracle.com/en/database/oracle/oracle-database/26/refrn/V-SQLSTATS.html)
 
@@ -348,7 +436,7 @@ On 2026-12-13, an isolated approval catalog on Oracle AI Database 23.26.4.1.0 st
 
 The follow-up cited that original observation with zero new tool calls. SQL B ran about 89 times as often as A. A accumulated more elapsed time because its interval estimate was about 15.71 ms per execution, compared with 0.032 ms for B. These figures guide the next investigation. Linking a statement to the slow screen requires application evidence.
 
-A second run against the deployment’s existing approval catalog returned five rows over 60.739 seconds. Its follow-up cited the same observation with zero new calls. The original lock-wait question also succeeded and returned zero waiting sessions at that time.
+A separate run of the Korean direct-call example on 13 December 2026 returned five rows from 08:39:25.994 to 08:40:26.733 UTC with the columns already approved. The measurement returned `SUCCEEDED` with one tool call. The follow-up returned `SUCCEEDED`, `HISTORY` and zero tool calls. A separate check of the original lock-wait question succeeded with zero waiting sessions.
 
 ## Refresh the knowledge SQL
 

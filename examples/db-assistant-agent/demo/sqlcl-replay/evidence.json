@@ -1,0 +1,65 @@
+{
+  "initial": {
+    "status": "PARTIAL",
+    "tool": "top_sql_60s",
+    "requests": [
+      {
+        "request_id": 21,
+        "column": "ELAPSED_TIME"
+      },
+      {
+        "request_id": 22,
+        "column": "EXECUTIONS"
+      }
+    ]
+  },
+  "afterFirstApproval": {
+    "status": "PARTIAL",
+    "tool": "top_sql_60s",
+    "requests": [
+      {
+        "request_id": 22,
+        "column": "EXECUTIONS"
+      }
+    ]
+  },
+  "measurement": {
+    "status": "SUCCEEDED",
+    "tool": "top_sql_60s",
+    "tool_calls": 1,
+    "started_at": "2026-12-13T05:32:04.898Z",
+    "ended_at": "2026-12-13T05:33:05.766Z",
+    "rows": [
+      {
+        "alias": "SQL A",
+        "elapsed_seconds": 25.762071,
+        "executions": 1640
+      },
+      {
+        "alias": "SQL B",
+        "elapsed_seconds": 4.628897,
+        "executions": 145439
+      },
+      {
+        "alias": "SQL C",
+        "elapsed_seconds": 3.71605,
+        "executions": 205
+      },
+      {
+        "alias": "SQL D",
+        "elapsed_seconds": 3.692368,
+        "executions": 204
+      },
+      {
+        "alias": "SQL E",
+        "elapsed_seconds": 3.677945,
+        "executions": 206
+      }
+    ]
+  },
+  "followup": {
+    "status": "SUCCEEDED",
+    "origin": "HISTORY",
+    "tool_calls": 0
+  }
+}
