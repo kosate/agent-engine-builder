@@ -13,18 +13,12 @@ mkdir -p ~/.codex/skills
 test ! -e ~/.codex/skills/agent-engine-builder && cp -R skills/agent-engine-builder ~/.codex/skills/
 ```
 
-새 Codex 세션에서 `$agent-engine-builder`를 호출합니다. 설치 폴더에는 스킬 지침과 참조 문서, 라이선스가 함께 들어 있습니다. [스킬 지침](skills/agent-engine-builder/SKILL.md)
+새 Codex 세션에서 `$agent-engine-builder`를 호출하면 질문한 언어로 답합니다. 설치 폴더에는 스킬 지침과 참조 문서, 라이선스가 함께 들어 있습니다. [스킬 지침](skills/agent-engine-builder/SKILL.md)
 
 ## 예제
 
-- **DB Assistant**는 Oracle 데이터 딕셔너리와 문서 지식을 활용하는 Flow입니다. 예제에서 테이블 DDL, 문서 192개의 지식 적재 SQL, Agent Spec과 청크 갱신 도구를 볼 수 있습니다. [DB Assistant 예제](examples/db-assistant-agent/README.ko.md)
+- **DB Assistant**는 Oracle 데이터 딕셔너리와 문서 지식을 활용하는 Flow입니다. 예제에서 테이블 DDL, 문서 192개의 지식 적재 SQL, Agent Spec과 청크 갱신 도구를 볼 수 있습니다. [DB Assistant 예제](examples/db-assistant-agent/README.ko.md) · [Top SQL 데모 보기](examples/db-assistant-agent/demo/top-sql.ko.mp4)
 - 스킬 참조 문서에는 티켓 조회 Agent, 문자열을 그대로 반환하는 Flow, 중복 주문 ID의 입력 위치를 보존하는 병렬 Flow가 있습니다. [Agent와 Flow 작성 예제](skills/agent-engine-builder/references/authoring.md) · [병렬 Flow 예제](skills/agent-engine-builder/references/patterns.md#complete-example-for-a-parallel-batch)
-
-## 문서 유지보수
-
-루트와 각 예제의 사용자 안내는 같은 폴더에 영어 `README.md`와 한국어 `README.ko.md`로 둡니다. 새 예제를 추가하거나 명령어, 실행 조건, 데이터 출처를 바꿀 때는 두 문서를 같은 커밋에서 갱신합니다. 각 언어판에서 같은 언어의 예제 안내로 연결하고, SQL·Agent Spec·Python 도구는 공통 파일을 사용합니다. Codex 스킬 지침과 참조 문서는 영어이며, 스킬은 사용자의 언어로 답하도록 설정되어 있습니다.
-
-각 예제의 Agent Spec을 기준으로 Mermaid 요약 그래프와 펼쳐 보는 전체 그래프를 작성합니다. Flow는 제어 간선·분기값·하위 Flow를 따라 그리고, 실행 중 모델이 도구를 선택하는 Agent는 모델과 선택 가능한 도구를 연결합니다. 도구별 역할, 호출 노드 또는 Agent, 입력·출력 포트를 표에 적습니다. 도구가 없는 명세는 그 사실을 표시합니다. 명세를 변경할 때 두 언어의 그래프와 도구 표도 함께 갱신합니다.
 
 ## 출처와 라이선스
 

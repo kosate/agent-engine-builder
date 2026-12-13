@@ -4,6 +4,12 @@
 
 DB Assistant는 Oracle 데이터 딕셔너리에서 조회한 값과 문서에서 읽은 구절을 근거로 질문에 답하는 Flow입니다. 예를 들어 잠금 대기를 조사할 때는 실행 중인 DB에서 관측한 세션 정보와 잠금의 의미를 설명하는 문서의 출처를 따로 다룹니다. 이 예제에는 Flow의 테이블 정의, 문서 지식 전체를 적재하는 SQL, 도구와 모델을 연결하는 Agent Spec이 들어 있습니다.
 
+## Top SQL로 업무 화면 지연 조사하기 · 데모
+
+[![1분 동안 경과 시간이 가장 많이 늘어난 SQL 5개와 각각의 실행 횟수.](demo/top-sql.ko.png)](demo/top-sql.ko.mp4)
+
+운영자가 느려진 업무 화면에 관해 묻습니다. 같은 DB Assistant가 두 컬럼의 승인을 요청하고, 1분간 측정한 뒤, 직전 결과를 근거로 첫 번째 SQL이 1위인 이유를 설명합니다. 영상은 실제 검증 결과를 재현하며 SQL 식별자는 A–E로 표시합니다. [35초 무음 영상 재생 (MP4)](demo/top-sql.ko.mp4) · [SQLcl로 따라 하기](#기존-agent로-업무-화면-지연-조사하기)
+
 ## 워크플로우
 
 추가 근거가 필요하면 조사 루프가 OCI 모델의 판단 단계로 돌아갑니다. 답변을 작성한 뒤에는 한 번 보정할 수 있습니다. 아래 전체 그래프에서 조기 종료와 기본 분기도 확인할 수 있습니다.
@@ -35,7 +41,7 @@ Agent Spec은 도구 호출 노드 13개를 `YOUR_TOOL_SCHEMA.DB_ASSISTANT_FLOW`
 | `LOOP_INPUT` | 다음 단계를 결정하고 프롬프트 또는 종료 결과를 반환합니다. | `input` | — | `prompt`, `decision`, `result` |
 | `LOOP_PLAN` | 모델 응답을 읽어 조사할 작업을 준비합니다. | `collect` | `response` | — |
 | `LOOP_DISPATCH` | 다음 작업 묶음을 정하고 실행할 작업을 반환합니다. | `dispatch` | — | `task1`, `task2`, `decision` |
-| `RUN_TASK` | 작업 하나를 실행하고 결과를 반환합니다. | `single`, `db-assistant-worker-1--execute`, `db-assistant-worker-2--execute` | `task` | `result` |
+| `RUN_TASK` | 1분 Top SQL 측정 등 조사 작업 하나를 실행하고 결과를 반환합니다. | `single`, `db-assistant-worker-1--execute`, `db-assistant-worker-2--execute` | `task` | `result` |
 | `LOOP_MERGE_ONE` | 단일 작업의 결과를 병합합니다. | `merge-single` | `result1` | — |
 | `LOOP_MERGE` | 병렬로 실행한 두 작업의 결과를 병합합니다. | `merge-pair` | `result1`, `result2` | — |
 | `LOOP_WRITE` | 프롬프트로 초안을 작성하거나 답변을 보정합니다. | `write`, `repair` | `prompt` | `response` |
@@ -137,13 +143,50 @@ flowchart LR
 
 | 폴더 | 내용 |
 |---|---|
-| [schema/](schema/) | 설치·스냅샷·딕셔너리 테이블 7개, 진행 기록 테이블 2개, 검사 기록 테이블 2개 |
+| [schema/](schema/) | 설치·스냅샷·딕셔너리·진행·검사 테이블, 컬럼 승인 요청 테이블과 검토 프로시저 |
+| [run/](run/) | 컬럼 승인, `RUN_TASK`용 잠금 조회·Top SQL 측정 도구, SQLcl 등록·실행 예제 |
 | [knowledge/](knowledge/) | 문서 청크 테이블과 적재 SQL, 고정 커밋에서 SQL을 다시 만드는 유지보수 도구 |
 | [spec/agent-spec.json](spec/agent-spec.json) | Agent Spec 26.1.0 Flow. 표시 이름은 `db-assistant-agent`, 그래프 ID는 `db-assistant-v1` |
 
+## 설치 계정과 실행 계정의 권한
+
+대상 PDB에서 계정 두 개를 사용합니다. Agent Spec과 SQL의 `YOUR_TOOL_SCHEMA`에는 테이블과 도구 패키지의 소유자를, SQL의 `APP_USER`에는 Flow를 호출할 계정명을 넣습니다.
+
+| 계정 | 작업 | 필요한 권한 |
+|---|---|---|
+| `YOUR_TOOL_SCHEMA` (설치 계정) | 자기 스키마에 테이블 생성 및 문서 적재 | `CREATE SESSION`, `CREATE TABLE`, 대상 테이블스페이스 할당량 |
+| `YOUR_TOOL_SCHEMA` (패키지 소유자) | 별도로 준비한 `DB_ASSISTANT_FLOW` 패키지 설치 | `CREATE PROCEDURE`와 컴파일 시 구현에서 참조하는 외부 객체에 대해 직접 부여받은 권한 |
+| `APP_USER` (실행 계정) | DB 접속, Flow 실행 및 도구 호출 | `CREATE SESSION`, `DBMS_AI_AGENT`와 `YOUR_TOOL_SCHEMA.DB_ASSISTANT_FLOW` 각각에 대한 `EXECUTE`. 예제의 OCI 모델을 호출하려면 이 계정이 명세에 지정한 DB 자격 증명을 사용할 수 있어야 하며, 네트워크 ACL에서 모델 엔드포인트로의 접속을 허용해야 합니다. |
+
+패키지를 설치한 뒤 소유자가 실행 계정에 호출 권한을 부여합니다. [Oracle PL/SQL 도구 실행 요건](https://docs.oracle.com/en/database/oracle/oracle-database/26/odbae/agent-building-blocks/define-tools-and-built-in-tool-types.html) · [모델 자격 증명과 네트워크 접근](https://docs.oracle.com/en/database/oracle/oracle-database/26/odbae/agent-building-blocks/llm-configuration-and-access.html)
+
+```sql
+GRANT EXECUTE ON YOUR_TOOL_SCHEMA.DB_ASSISTANT_FLOW TO APP_USER;
+```
+
+### 데이터 딕셔너리 조회 권한
+
+도구에 허용할 뷰의 객체 ID는 `DBA_DICT_OBJECTS`에, 허용할 컬럼은 `DBA_DICT_COLUMNS`에 등록합니다. 이 두 테이블은 도구의 조회 범위를 정합니다. Oracle은 실제 조회를 수행하는 계정의 권한도 확인합니다.
+
+예를 들어 잠금 조사에 `V$SESSION`을 허용하고 조회 패키지가 `AUTHID CURRENT_USER`로 `APP_USER`의 권한을 사용한다면, 해당 SYS 뷰의 권한을 부여할 수 있는 관리자가 대상 PDB에서 다음 문장을 실행합니다.
+
+```sql
+GRANT SELECT ON SYS.V_$SESSION TO APP_USER;
+```
+
+필요한 뷰마다 `SELECT`를 직접 부여합니다. 운영상 더 넓은 카탈로그 조회가 필요한 호출자에 한해 `SELECT_CATALOG_ROLE`을 고려합니다. 실제 조회 패키지가 `AUTHID DEFINER`이면 해당 패키지의 소유자에게 뷰 조회 권한을 직접 부여합니다. 어떤 권한 모델을 쓰는지는 배포한 패키지 선언에서 확인합니다. [Oracle 카탈로그 권한](https://docs.oracle.com/en/database/oracle/oracle-database/26/dbseg/managing-system-privileges.html) · [호출자 권한과 정의자 권한](https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpls/invokers-rights-and-definers-rights-authid-property.html)
+
+위 호출자 권한 예시에서는 `APP_USER`로 접속해 다음 쿼리를 실행합니다.
+
+```sql
+SELECT sid FROM v$session WHERE 1=0;
+```
+
+오류 없이 0행이 반환되면 이 세션에서 해당 뷰를 SQL로 직접 조회할 수 있습니다. 패키지와 Flow를 배포한 뒤에는 같은 계정으로 현재 잠금 대기 상황을 질문하고, 도구가 허용된 뷰를 조회하는지 확인합니다.
+
 ## SQLcl에서 테이블과 지식 적재하기
 
-Oracle AI Database 26ai의 비어 있는 예제 스키마에 연결하고, 이 README가 있는 디렉터리에서 SQLcl을 시작합니다. 계정에는 해당 스키마에 테이블을 만들 권한과 테이블스페이스 할당량이 필요합니다. 기존 SQL 파일로 적재할 때는 Python 설치나 GitHub 접속이 필요하지 않습니다.
+이 README가 있는 디렉터리에서 SQLcl을 시작하고, Oracle AI Database 26ai의 비어 있는 예제 스키마에 설치 계정 `YOUR_TOOL_SCHEMA`로 접속합니다. 기존 SQL 파일로 적재할 때는 Python 설치나 GitHub 접속이 필요하지 않습니다.
 
 ```sql
 WHENEVER OSERROR EXIT FAILURE ROLLBACK
@@ -169,13 +212,143 @@ WHERE source_path = 'db/performance/wait-events.md'
 ORDER BY line_start;
 ```
 
-SQL 적재를 마치면 위 쿼리로 문서 원문을 조회할 수 있습니다. DB Assistant에서 문서 검색을 사용하려면 Hybrid Vector Index를 구성·검증하고 스냅샷을 `READY`로 전환해 `DBA_SETTINGS.active_snapshot`에 연결합니다. 딕셔너리 조회에 사용할 객체 ID, 허용할 뷰와 컬럼, 조회 권한은 대상 DB에서 준비합니다.
+SQL 적재를 마치면 위 쿼리로 문서 원문을 조회할 수 있습니다. DB Assistant에서 문서 검색을 사용하려면 Hybrid Vector Index를 구성·검증하고 스냅샷을 `READY`로 전환해 `DBA_SETTINGS.active_snapshot`에 연결합니다.
 
 ## Agent Spec 읽기
 
 최상위 Flow는 노드 25개로 구성됩니다. `request`는 질문 객체를 직렬화한 문자열(예: `{"question":"잠금 대기는 어떻게 확인하나요?"}`)이고, `progress_context`는 기본값이 `"{}"`인 문자열입니다. Flow는 조사 계획을 세우고 단일 또는 병렬 도구의 근거를 병합한 뒤, 최종 응답을 `result` 문자열로 반환합니다.
 
-예제의 스키마 SQL은 테이블을 생성합니다. Flow 등록 전에 대상 도구 스키마에 위 표의 입출력과 일치하는 프로시저 9개를 `DB_ASSISTANT_FLOW` 패키지로 준비하고, 실행 계정에 패키지 실행 권한을 부여합니다. 기존 DB에서 `DBA_FLOW`를 사용한다면 새 이름으로 프로시저를 제공하고 권한과 패키지 의존성을 확인한 뒤 명세를 전환합니다. 의존성에는 딕셔너리 접근을 제한하는 `DBA_GUARD`, 문서 검색·읽기, 진행 기록, 검사 기록 패키지가 있습니다. 명세의 `YOUR_TOOL_SCHEMA`, `YOUR_OCI_MODEL`, `YOUR_OCI_CREDENTIAL`과 `example.invalid` URL을 자신의 환경에 맞게 설정합니다.
+Flow 등록 전에 위 도구 표의 입출력과 일치하는 프로시저 9개를 `YOUR_TOOL_SCHEMA.DB_ASSISTANT_FLOW` 패키지에 구현합니다. 기존 DB에서 `DBA_FLOW`를 사용한다면 새 이름으로 프로시저를 제공하고 권한과 패키지 의존성을 확인한 뒤 명세를 전환합니다. 의존성에는 딕셔너리 접근을 제한하는 `DBA_GUARD`, 문서 검색·읽기, 진행 기록, 검사 기록 패키지가 있습니다. 명세의 `YOUR_TOOL_SCHEMA`, `YOUR_OCI_MODEL`, `YOUR_OCI_CREDENTIAL`과 `example.invalid` URL을 자신의 환경에 맞게 설정합니다.
+
+## 딕셔너리 컬럼 승인하기
+
+도구 스키마 소유자로 SQLcl에서 다음 스크립트를 실행합니다. 기존에 스키마 스크립트 3개를 적용했다면 `04_dictionary_requests.sql`부터 진행합니다. 승인자는 대상 PDB의 `ALL_OBJECTS`와 `ALL_TAB_COLUMNS`에서 요청된 SYS 뷰와 컬럼을 확인할 수 있어야 합니다.
+
+```sql
+@schema/04_dictionary_requests.sql
+@run/install_lock_task.sql
+@run/propose_lock_columns.sql
+```
+
+마지막 스크립트는 잠금 조사에 필요한 `V$SESSION` 컬럼 6개를 제안합니다. 각 행의 출처와 요청 사유를 검토한 뒤 승인할 컬럼마다 아래 블록을 실행합니다. 거절할 때는 `REJECTED`와 거절 사유를 입력합니다. 승인 프로시저는 처리자와 결정을 기록하고, 대상 DB의 객체 ID·컬럼 순번·자료형을 읽어 등록합니다. `V$SESSION`과 `V_$SESSION` 두 이름을 모두 별칭으로 등록합니다. 뷰를 읽을 Oracle 권한은 별도로 부여합니다.
+
+```sql
+SELECT request_id, object_name, column_name, reason, source_ref
+FROM DBA_DICT_REQUESTS WHERE status = 'PENDING' ORDER BY request_id;
+
+SET DEFINE ON
+ACCEPT review_id NUMBER PROMPT 'Request ID: '
+EXEC DBA_DICT_REVIEW(&review_id, 'APPROVED', 'Reviewed source and column')
+COMMIT;
+UNDEFINE review_id
+```
+
+소유자는 실행 계정에 요청 프로시저와 잠금 예제 도구의 호출 권한을 부여합니다. 승인 프로시저와 허용 목록 쓰기 권한은 소유자가 관리합니다.
+
+```sql
+GRANT EXECUTE ON DBA_DICT_REQUEST TO APP_USER;
+GRANT EXECUTE ON DBA_DICT_LOCK_TASK TO APP_USER;
+```
+
+### RUN_TASK에 승인 절차 연결하기
+
+조사 단계가 선택할 수 있는 작업에 `lock_wait_classes`를 추가합니다. 문서 도구가 `V$SESSION.WAIT_CLASS`를 확인할 수 있는 구절을 읽으면 해당 출처 URL을 작업 입력에 담습니다. 예제 스냅샷에서는 청크 `d51c4938570c481c7f5b28c5`가 한 예입니다. `RUN_TASK`의 해당 분기에서 도구 입력과 출력을 지역 CLOB 변수로 받습니다.
+
+```sql
+SELECT JSON_OBJECT('source_ref' VALUE passage_source_url RETURNING CLOB)
+INTO lock_input FROM dual;
+DBA_DICT_LOCK_TASK(lock_input, lock_result);
+```
+
+병합 프로시저가 기대하는 형식으로 `lock_result`를 반환합니다. 검증에 사용한 구현은 작업의 `request_id`, `batch_id`, `action_id`를 응답에 복사했습니다. 조회에 성공하면 `data`에 결과 행을 담고, 승인 대기이면 `error`에 도구의 승인 응답 전체를 담아 답변 작성 단계까지 컬럼명과 승인 요청 번호를 전달했습니다. 작업의 `request_id`는 Flow 실행 번호이고, `requests[].request_id`는 각 컬럼의 승인 요청 번호입니다.
+
+예제 도구는 SELECT 목록과 필터에서 사용하는 모든 컬럼의 등록 상태를 확인하고, 호출자 권한으로 고정된 조회문을 실행합니다. 다른 딕셔너리 조회에도 SQL 검사기가 식별한 뷰·컬럼마다 `DBA_DICT_REQUEST(view, column, reason, source_ref, request_id, status, object_id, decision_note)`를 호출할 수 있습니다. 모두 `REGISTERED`이고 실제 객체 ID까지 일치하면 기존 SQL 검사 절차를 거쳐 조회합니다. [요청·승인 프로시저](schema/04_dictionary_requests.sql) · [잠금 조회 구현](run/install_lock_task.sql)
+
+- **미등록 컬럼.** 도구는 `PARTIAL`과 문서 출처, 누락된 컬럼별 요청 번호를 반환합니다. 병합·답변 작성 단계에서 이 번호와 문서 근거를 유지하고 아직 확인하지 못한 DB 관측값을 표시합니다. 병렬 작업자가 같은 컬럼을 요청하면 동일한 번호를 받습니다.
+- **승인 후 재질의.** 같은 질문을 다시 실행하면 승인된 컬럼으로 조회합니다. 거절된 컬럼은 기존 번호, `REJECTED`, 거절 사유를 반환합니다. 뷰나 컬럼이 없거나 승인자에게 보이지 않으면 승인이 실패합니다. 실제 조회 권한이 부족하면 `ACCESS_UNAVAILABLE`, 조회에 성공했지만 현재 enqueue 잠금 대기가 없으면 `SUCCEEDED`와 빈 `rows` 배열을 반환합니다.
+
+## DB Assistant 등록 및 실행
+
+전체 Flow를 실행하기 전에 도구 패키지에 승인 분기를 연결하고 문서 검색과 OCI 호출을 구성합니다. 예제 디렉터리에서 `spec/agent-spec.json`을 로컬 작업 파일로 복사합니다. 복사본에서 모든 `YOUR_TOOL_SCHEMA`, 엔드포인트 URL, `YOUR_OCI_MODEL`, `YOUR_OCI_CREDENTIAL`을 배포 값으로 바꿉니다. 자격 증명은 DB에 저장한 이름을 사용합니다.
+
+환경값을 적용한 JSON으로 SQLcl 바인드 파일을 생성합니다. jq가 전체 명세를 짧은 SQL 문자열로 나누고, SQLcl이 이를 임시 CLOB으로 조립합니다.
+
+```sh
+jq -j -f run/bind_spec.jq configured-spec.json > bind_spec.sql
+```
+
+jq가 성공하면 `APP_USER`로 접속해 같은 SQLcl 세션에서 다음을 실행합니다. 등록 스크립트는 `DBMS_AI_AGENT.CREATE_AGENT`를 한 번 호출하고 `SYS.USER_AI_AGENTS`에서 저장명 `DB_ASSISTANT_AGENT`를 확인합니다. 이미 사용 중인 이름이면 등록·실행 스크립트 양쪽에 같은 새 이름을 지정합니다. [등록 SQL](run/create_agent.sql) · [Oracle CREATE_AGENT](https://docs.oracle.com/en/database/oracle/oracle-database/26/odbae/create-and-manage-agents/create-an-agent.html)
+
+```sql
+@bind_spec.sql
+@run/create_agent.sql
+@run/execute_agent.sql
+```
+
+실행 스크립트는 저장명을 지정해 `DBMS_AI_AGENT.EXECUTE_AGENT`로 “현재 잠금에 막힌 세션의 대기 클래스는 무엇인가요?”라고 묻습니다. `request` 입력에는 질문 객체를 직렬화한 문자열을 전달하고 반환 CLOB에서 Flow의 `result`를 출력합니다. 기본 6개 컬럼만 승인된 상태에서 `WAIT_CLASS`를 조회하면 승인 요청 번호가 나옵니다. 소유자가 승인하고 실행 계정의 뷰 조회 권한이 준비되면 `APP_USER`에서 **`@run/execute_agent.sql`만 다시 실행**합니다. [실행 SQL](run/execute_agent.sql)
+
+### Oracle AI Database 23.26.4.1.0 검증 결과
+
+[잠금 대기 예제의 컬럼 승인 영상 보기 (30초 MP4)](demo/column-approval.ko.mp4)
+
+2026년 12월 12일, 실행 계정에서 예제의 전체 Flow를 `CREATE_AGENT`로 등록하고 저장된 이름으로 `EXECUTE_AGENT`를 호출했습니다. OCI Generative AI와 활성 문서 스냅샷 4,430개 청크를 사용했고, 임시 어댑터로 배포 환경의 업무 프로시저 9개를 연결했습니다. 도구 스키마 소유자에게 대상 뷰의 컬럼 메타데이터가 보이지 않아, DBA가 승인 프로시저의 SQL을 익명 블록으로 실행해 별도 테스트 목록에 승인했습니다.
+
+| 질문 또는 조건 | 확인한 결과 |
+| --- | --- |
+| 현재 DB 버전과 대기 클래스의 의미 | Flow가 딕셔너리 조회 결과 `23.26.4.1.0`과 `db/performance/wait-events.md` 3–24행을 인용했습니다. 직접 SQL로 버전과 인용된 청크를 대조했습니다. |
+| 기본 6개 컬럼만 승인한 상태에서 잠금 질문 | `PARTIAL`. 답변에 `WAIT_CLASS`와 대기 중인 승인 요청 번호가 표시됐습니다. 승인 테이블에 저장된 출처는 Flow가 실제로 읽은 구절과 일치했습니다. |
+| `WAIT_CLASS` 승인 후 같은 질문 | 같은 저장 Agent가 `SUCCEEDED`를 반환했습니다. 결과 0행은 같은 시점의 enqueue 잠금 대기 직접 조회와 일치했습니다. |
+| 테스트 테이블의 행 잠금을 한 세션이 기다리는 동안 같은 질문 | `SUCCEEDED`와 대기 클래스 `Application` 1행을 반환했습니다. 실행 직전·직후에 직접 조회한 세션과 대기 클래스가 모두 일치했습니다. |
+
+별도 DB 검증에서는 같은 컬럼을 동시에 요청한 호출자들이 동일한 요청 번호를 받았고, 뷰 조회 권한이 없는 호출자는 `ACCESS_UNAVAILABLE`을 받았습니다.
+
+## 기존 Agent로 업무 화면 지연 조사하기
+
+**“업무 화면이 평소보다 느립니다. 지금부터 1분 동안 DB 처리 시간이 가장 많이 늘어난 SQL 5개와 각각의 실행 횟수를 알려주세요.”** 기존 조사 단계가 `top_sql_60s`를 선택하고 `RUN_TASK`에서 단일 작업으로 실행합니다. 승인 후 재질의와 후속 질문도 같은 저장 Agent를 사용합니다.
+
+### 측정 도구 연결
+
+예제 디렉터리에서 SQLcl을 시작합니다. 도구 소유자가 공통 승인 스키마와 측정 도구를 설치하고 **현재 저장 Agent가 실제로 호출하는 패키지**에 연결합니다. 먼저 기존 패키지 본문을 백업합니다. 실제 패키지명이 다르면 아래 `DB_ASSISTANT_FLOW`를 해당 이름으로 바꿉니다. 연결 스크립트는 조사 패키지의 계획·배정·실행·근거 처리 코드를 확인합니다. 구조가 다른 버전이면 DDL 실행 전에 중단하고 확인할 위치를 표시합니다. 배포 패키지를 다시 빌드할 때도 이 변경을 원본에 반영합니다.
+
+```sql
+@schema/04_dictionary_requests.sql
+@run/install_top_sql_task.sql
+@run/connect_top_sql.sql DB_ASSISTANT_FLOW
+GRANT EXECUTE ON DBA_DICT_REQUEST TO APP_USER;
+GRANT EXECUTE ON DBA_TOP_SQL_TASK TO APP_USER;
+```
+
+DBA가 실행 계정에 `SELECT ON SYS.V_$SQLSTATS`를 부여합니다. 승인자는 `ALL_OBJECTS`와 `ALL_TAB_COLUMNS`에서 뷰와 컬럼을 확인할 수 있어야 합니다. 기존 승인 절차로 `SQL_ID`(두 시점의 SQL 매칭), `ELAPSED_TIME`(순위 산정), `EXECUTIONS`(실행 횟수)를 검토합니다. 빈 허용 목록에서는 세 컬럼을 모두 요청합니다. 영상은 `SQL_ID`를 승인한 시점부터 시작합니다. 미승인 컬럼은 한 응답에 표시되고 각각의 요청 번호와 사유가 붙습니다. 목록 승인과 함께 실제 뷰 조회 권한도 필요합니다. [승인 프로시저](schema/04_dictionary_requests.sql) · [Oracle V$SQLSTATS](https://docs.oracle.com/en/database/oracle/oracle-database/26/refrn/V-SQLSTATS.html)
+
+### 최초 질문과 후속 질문 실행
+
+대상 PDB의 실행 계정에서 기존 Agent 저장명을 찾아 첫 스크립트에 전달합니다. `PARTIAL`이면 표시된 요청을 검토하고 첫 스크립트를 다시 실행합니다. 측정 성공 후 **같은 SQLcl 세션**에서 기존 배포 환경의 애플리케이션에서 `conversation_context.target_id`로 사용하는 대화 대상 ID를 두 번째 스크립트에 전달합니다.
+
+```sql
+SELECT agent_name FROM SYS.USER_AI_AGENTS;
+@run/execute_top_sql.sql DB_ASSISTANT_AGENT
+@run/explain_top_sql.sql YOUR_CONVERSATION_TARGET_ID
+```
+
+두 스크립트 모두 `DBMS_AI_AGENT.EXECUTE_AGENT`를 호출합니다. 후속 질문은 “1위 SQL은 자주 실행됐나요, 한 번 실행할 때 오래 걸렸나요?”입니다. 직전의 성공한 조회 근거를 `request.conversation_context`로 전달하고 같은 측정 구간을 인용합니다. 측정 작업을 시작할 때 기존 실행 예산이 65초를 초과해야 합니다. [측정 스크립트](run/execute_top_sql.sql) · [후속 질문 스크립트](run/explain_top_sql.sql)
+
+도구는 호출자 권한으로 현재 인스턴스에서 통계를 60초 간격으로 두 번 읽습니다. 두 시점에 모두 있는 SQL ID를 대상으로 카운터가 감소하거나 경과 시간 증가량이 0인 항목을 제외합니다. 경과 시간 증가량 내림차순, 동률이면 SQL ID 순으로 정렬해 UTC 측정 시각과 최대 5행을 반환합니다. 진행 중인 실행의 횟수 증가분은 0일 수 있습니다. 건당 경과 시간은 실행 횟수 증가분이 양수일 때만 계산하는 구간 참고값입니다. 병렬 실행에서는 작업자들의 시간이 누적될 수 있습니다. [측정 도구](run/install_top_sql_task.sql) · [Oracle 컬럼 정의](https://docs.oracle.com/en/database/oracle/oracle-database/26/refrn/V-SQLSTATS.html)
+
+### 검증에서 받은 답변
+
+2026년 12월 13일 Oracle AI Database 23.26.4.1.0에서 별도 승인 목록에 `SQL_ID`만 승인한 상태로 시작했습니다. 같은 저장 Agent가 `PARTIAL`과 함께 `ELAPSED_TIME` **21번**, `EXECUTIONS` **22번**을 반환했습니다. 21번만 승인하고 다시 묻자 22번만 남았습니다. 두 요청을 승인한 뒤 **05:32:04.898–05:33:05.766 UTC** 구간에서 5행을 받았습니다. 두 스냅샷을 독립 SQL로 대조해 다섯 행의 순위, 경과 시간 증가량, 실행 횟수 증가량이 모두 일치하는 것을 확인했습니다.
+
+| SQL 별칭 | 경과 시간 증가량(초) | 실행 횟수 증가량 |
+| --- | ---: | ---: |
+| SQL A | 25.762071 | 1,640 |
+| SQL B | 4.628897 | 145,439 |
+| SQL C | 3.716050 | 205 |
+| SQL D | 3.692368 | 204 |
+| SQL E | 3.677945 | 206 |
+
+후속 질문에서 Agent는 도구 호출 0회로 직전 측정값을 인용했습니다. SQL B가 A보다 약 89배 자주 실행됐지만, 건당 경과 시간의 구간 추정치는 A가 약 15.71ms, B가 약 0.032ms였습니다. A가 더 많은 경과 시간을 누적한 이유를 보여 줍니다. 실제로 해당 화면이 A를 호출했는지는 애플리케이션 기록과 대조해야 합니다.
+
+기존 배포의 허용 목록으로 다시 실행해도 60.739초 동안 5행을 반환했습니다. 같은 세션에서 이어진 후속 질문은 추가 호출 없이 동일한 관측값을 인용했습니다. 원래의 잠금 대기 질문도 성공했고, 당시 대기 세션은 0개였습니다.
 
 ## 유지보수자가 지식 SQL 갱신하기
 

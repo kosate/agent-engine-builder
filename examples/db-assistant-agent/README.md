@@ -4,6 +4,12 @@ English | [한국어](README.ko.md)
 
 DB Assistant is a Flow that answers questions using observations from the Oracle data dictionary and passages from documentation. When investigating a lock wait, for example, it can report which sessions are waiting and cite the passage that explains the wait. This example includes the table definitions, SQL to load the document collection, and the Agent Spec that connects the tools and model.
 
+## Watch the Top SQL investigation
+
+[![Five SQL statements ranked by elapsed time added during one minute, with execution counts.](demo/top-sql.en.png)](demo/top-sql.en.mp4)
+
+An operator reports slow screens. The same DB Assistant requests two column approvals, measures the next minute, and uses that observation to explain why the first statement ranked highest. The replay uses a verified database run and labels the statements SQL A–E. [Play the 35-second silent video (MP4)](demo/top-sql.en.mp4) · [Run it with SQLcl](#investigate-slow-application-screens-with-the-existing-agent)
+
 ## Workflow
 
 The investigation loop returns to the OCI model when it needs more evidence. After drafting an answer, the Flow can revise it once. The full graph below also shows early stops and default branches.
@@ -35,7 +41,7 @@ The Agent Spec binds 13 tool nodes to nine distinct `plsql_exec` procedures in `
 | `LOOP_INPUT` | Choose the next step and supply its prompt or a terminal result. | `input` | — | `prompt`, `decision`, `result` |
 | `LOOP_PLAN` | Read the model response and prepare the investigation plan. | `collect` | `response` | — |
 | `LOOP_DISPATCH` | Select the next batch and supply its tasks. | `dispatch` | — | `task1`, `task2`, `decision` |
-| `RUN_TASK` | Execute one task and return its result. | `single`, `db-assistant-worker-1--execute`, `db-assistant-worker-2--execute` | `task` | `result` |
+| `RUN_TASK` | Execute one investigation task, including the one-minute Top SQL measurement, and return its result. | `single`, `db-assistant-worker-1--execute`, `db-assistant-worker-2--execute` | `task` | `result` |
 | `LOOP_MERGE_ONE` | Merge the result of a single task. | `merge-single` | `result1` | — |
 | `LOOP_MERGE` | Merge the two parallel results. | `merge-pair` | `result1`, `result2` | — |
 | `LOOP_WRITE` | Write the first answer or revise it using the supplied prompt. | `write`, `repair` | `prompt` | `response` |
@@ -137,13 +143,50 @@ flowchart LR
 
 | Location | Contents |
 |---|---|
-| [schema/](schema/) | Seven installation, snapshot, and dictionary tables, two progress tables, and two inspection tables |
+| [schema/](schema/) | Installation, snapshot, dictionary, progress, and inspection tables, plus column requests and their review procedures |
+| [run/](run/) | Column approval, lock-wait and Top SQL tools for `RUN_TASK`, and SQLcl registration and execution examples |
 | [knowledge/](knowledge/) | Document chunk table, load scripts, and a maintenance tool that regenerates SQL from a pinned commit |
 | [spec/agent-spec.json](spec/agent-spec.json) | Agent Spec 26.1.0 Flow with display name `db-assistant-agent` and graph ID `db-assistant-v1` |
 
+## Installation and runtime privileges
+
+Use two accounts in the target PDB. Replace `YOUR_TOOL_SCHEMA` in the Agent Spec and SQL with the schema that owns the tables and tool package. Replace `APP_USER` in the SQL with the account that invokes the Flow.
+
+| Account | Task | Required access |
+|---|---|---|
+| `YOUR_TOOL_SCHEMA` (installer) | Create tables and load the supplied documents into its own schema | `CREATE SESSION`, `CREATE TABLE`, and quota on the target tablespace. |
+| `YOUR_TOOL_SCHEMA` (package owner) | Install your implementation of `DB_ASSISTANT_FLOW` | `CREATE PROCEDURE` and direct grants on the external objects the package references at compile time. |
+| `APP_USER` (runtime) | Connect, invoke the Flow, and call its tools | `CREATE SESSION` and `EXECUTE` on both `DBMS_AI_AGENT` and `YOUR_TOOL_SCHEMA.DB_ASSISTANT_FLOW`. For the supplied OCI model configuration, this account also needs access to the named database credential and a network ACL permitting outbound access to the model endpoint. |
+
+After installing the package, its owner grants access to the runtime account. [Oracle PL/SQL tool requirements](https://docs.oracle.com/en/database/oracle/oracle-database/26/odbae/agent-building-blocks/define-tools-and-built-in-tool-types.html) · [Model credentials and network access](https://docs.oracle.com/en/database/oracle/oracle-database/26/odbae/agent-building-blocks/llm-configuration-and-access.html)
+
+```sql
+GRANT EXECUTE ON YOUR_TOOL_SCHEMA.DB_ASSISTANT_FLOW TO APP_USER;
+```
+
+### Data dictionary access
+
+Record each permitted view's object ID in `DBA_DICT_OBJECTS` and its allowed columns in `DBA_DICT_COLUMNS`. These tables define what the tool may query. Oracle also checks the privileges of the account issuing the query.
+
+For example, a lock investigation may need `V$SESSION`. If the lookup runs with the privileges of `APP_USER` under `AUTHID CURRENT_USER`, an administrator with grant authority on the SYS view runs the following statement in the target PDB.
+
+```sql
+GRANT SELECT ON SYS.V_$SESSION TO APP_USER;
+```
+
+Grant `SELECT` directly on each required view. Consider `SELECT_CATALOG_ROLE` only for callers that need broader catalog access. If the lookup runs under `AUTHID DEFINER`, grant the view privilege directly to the lookup package owner. Check the deployed package for its rights model. [Oracle catalog privileges](https://docs.oracle.com/en/database/oracle/oracle-database/26/dbseg/managing-system-privileges.html) · [Invoker’s and definer’s rights](https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpls/invokers-rights-and-definers-rights-authid-property.html)
+
+For the invoker’s-rights example, connect as `APP_USER` and check access to the view.
+
+```sql
+SELECT sid FROM v$session WHERE 1=0;
+```
+
+A successful query returns zero rows and confirms direct SQL access from this session. Once the package and Flow are deployed, use the same account to ask about current lock waits and verify that the tool queries the permitted view.
+
 ## Create the tables and load the documents with SQLcl
 
-Start SQLcl in this example directory and connect to an empty example schema in Oracle AI Database 26ai. The account needs permission to create tables and a tablespace quota. All load scripts are included, so this step requires only SQLcl and the database connection.
+Start SQLcl in this example directory and connect to Oracle AI Database 26ai as `YOUR_TOOL_SCHEMA`. Use an empty schema for the first installation. All load scripts are included, so this step requires only SQLcl and the database connection.
 
 ```sql
 WHENEVER OSERROR EXIT FAILURE ROLLBACK
@@ -169,13 +212,143 @@ WHERE source_path = 'db/performance/wait-events.md'
 ORDER BY line_start;
 ```
 
-To enable document search in DB Assistant, configure and verify a Hybrid Vector Index, set the snapshot to `READY`, and point `DBA_SETTINGS.active_snapshot` to it. On the target database, populate the dictionary tables with the object IDs, views, and columns that the Flow may query, and grant the corresponding read privileges.
+To enable document search in DB Assistant, configure and verify a Hybrid Vector Index, set the snapshot to `READY`, and point `DBA_SETTINGS.active_snapshot` to it.
 
 ## Read the Agent Spec
 
 The top-level Flow has 25 nodes. Its `request` input is a string containing a JSON question object, such as `{"question":"How can I check for lock waits?"}`. The `progress_context` input is a string that defaults to `"{}"`. The Flow plans the investigation, gathers evidence from tools invoked individually or in parallel, and returns its answer in the `result` string.
 
-The schema scripts create tables. Before registering the Flow, provision the `DB_ASSISTANT_FLOW` package in the target tool schema with the nine procedure signatures listed above, and grant the execution account access to the package. For an existing deployment using `DBA_FLOW`, make the procedures available under the new package name and check its grants and package dependencies before switching specs. These include `DBA_GUARD` for dictionary access, as well as the document search, passage retrieval, progress, and inspection packages. Replace `YOUR_TOOL_SCHEMA`, `YOUR_OCI_MODEL`, `YOUR_OCI_CREDENTIAL`, and the `example.invalid` URL with your environment's settings.
+Before registering the Flow, implement the nine procedures from the tool table in `YOUR_TOOL_SCHEMA.DB_ASSISTANT_FLOW`. For an existing deployment using `DBA_FLOW`, make the procedures available under the new package name and check its grants and package dependencies before switching specs. These include `DBA_GUARD` for dictionary access, as well as the document search, passage retrieval, progress, and inspection packages. Replace `YOUR_TOOL_SCHEMA`, `YOUR_OCI_MODEL`, `YOUR_OCI_CREDENTIAL`, and the `example.invalid` URL with your environment's settings.
+
+## Approve dictionary columns
+
+Run these scripts in SQLcl as the tool-schema owner. For an existing installation with the three schema scripts already applied, start at `04_dictionary_requests.sql`. The reviewer must be able to see the requested SYS views and columns in `ALL_OBJECTS` and `ALL_TAB_COLUMNS` in the target PDB.
+
+```sql
+@schema/04_dictionary_requests.sql
+@run/install_lock_task.sql
+@run/propose_lock_columns.sql
+```
+
+The last script proposes six columns of `V$SESSION` for lock investigations. Review the source and reason for each row, then run the block below for each column you approve. To decline a request, use `REJECTED` with the reason. The procedure records the reviewer and decision. Approval resolves the current object ID, column position and type, and records both `V$SESSION` and `V_$SESSION` as aliases. Approving a column and granting Oracle access to the view are separate operations.
+
+```sql
+SELECT request_id, object_name, column_name, reason, source_ref
+FROM DBA_DICT_REQUESTS WHERE status = 'PENDING' ORDER BY request_id;
+
+SET DEFINE ON
+ACCEPT review_id NUMBER PROMPT 'Request ID: '
+EXEC DBA_DICT_REVIEW(&review_id, 'APPROVED', 'Reviewed source and column')
+COMMIT;
+UNDEFINE review_id
+```
+
+The owner grants the runtime account access to the request procedure and the sample lock task. The review procedure and catalog writes belong to the owner.
+
+```sql
+GRANT EXECUTE ON DBA_DICT_REQUEST TO APP_USER;
+GRANT EXECUTE ON DBA_DICT_LOCK_TASK TO APP_USER;
+```
+
+### Connect the approval check to RUN_TASK
+
+Add `lock_wait_classes` to the actions the controller can select. When it reads a passage that identifies `V$SESSION.WAIT_CLASS`, carry the passage URL into the dispatched task. The bundled snapshot includes such a passage at chunk `d51c4938570c481c7f5b28c5`. Inside the corresponding `RUN_TASK` branch, use local CLOBs for the tool input and output.
+
+```sql
+SELECT JSON_OBJECT('source_ref' VALUE passage_source_url RETURNING CLOB)
+INTO lock_input FROM dual;
+DBA_DICT_LOCK_TASK(lock_input, lock_result);
+```
+
+Return `lock_result` in the format your merge procedures expect. The tested implementation copied the task’s `request_id`, `batch_id`, and `action_id` into the worker response. It put successful rows in `data` and passed the complete approval payload through `error` so the writer could report the pending column and its approval request ID. The task’s `request_id` identifies a Flow execution. Each `requests[].request_id` identifies a column review.
+
+The sample task checks every projected and filtered column before running a fixed query under the caller’s privileges. For other dictionary queries, use `DBA_DICT_REQUEST(view, column, reason, source_ref, request_id, status, object_id, decision_note)` for each reference identified by your SQL guard. Proceed through the guard only when every status is `REGISTERED` and the object IDs match. [Request and review procedures](schema/04_dictionary_requests.sql) · [Lock task implementation](run/install_lock_task.sql)
+
+- **Missing column.** The task returns `PARTIAL` with the source and a request ID per missing column. Preserve those IDs and document evidence through merge and answer writing. Tell the caller which observation is pending. Parallel workers proposing the same column receive the same ID.
+- **After review.** A repeat question uses newly approved columns. A rejected column returns the original ID, `REJECTED`, and the reviewer’s reason. A missing or invisible column cannot be approved. If Oracle denies the lookup, the task returns `ACCESS_UNAVAILABLE`. A successful query with no current enqueue lock waits returns `SUCCEEDED` and an empty `rows` array.
+
+## Register and execute the DB Assistant
+
+Complete the tool package, connect the approval branch, enable document search, and configure OCI access before running the full Flow. From the example directory, copy `spec/agent-spec.json` to a local working file. In that copy replace every `YOUR_TOOL_SCHEMA`, the endpoint URL, `YOUR_OCI_MODEL`, and `YOUR_OCI_CREDENTIAL` with deployment values. Use the credential name stored in the database.
+
+Generate a SQLcl bind file from the configured JSON using jq. It assembles the full spec as a temporary CLOB in small SQL literals.
+
+```sh
+jq -j -f run/bind_spec.jq configured-spec.json > bind_spec.sql
+```
+
+After jq succeeds, connect as `APP_USER` and run the following in one SQLcl session. The registration script calls `DBMS_AI_AGENT.CREATE_AGENT` once and confirms the stored name `DB_ASSISTANT_AGENT` in `SYS.USER_AI_AGENTS`. If that name is in use, choose an unused name in both the registration and execution scripts. [Registration SQL](run/create_agent.sql) · [Oracle CREATE_AGENT](https://docs.oracle.com/en/database/oracle/oracle-database/26/odbae/create-and-manage-agents/create-an-agent.html)
+
+```sql
+@bind_spec.sql
+@run/create_agent.sql
+@run/execute_agent.sql
+```
+
+The execution script calls `DBMS_AI_AGENT.EXECUTE_AGENT` with the stored name and the question “What are the wait classes of sessions currently blocked on locks?” Its named input `request` contains a serialized JSON question, and it prints the Flow’s `result` from the returned CLOB. With the six starter columns approved, a lookup for `WAIT_CLASS` returns an approval request. After the owner approves it and the runtime account can read the view, rerun **only** `@run/execute_agent.sql` as `APP_USER`. [Execution SQL](run/execute_agent.sql)
+
+### Verified on Oracle AI Database 23.26.4.1.0
+
+[Watch the lock-wait column approval example (30-second MP4).](demo/column-approval.en.mp4)
+
+On 2026-12-12, the runtime account registered the complete example Flow with `CREATE_AGENT` and ran it by name with `EXECUTE_AGENT`. The test used OCI Generative AI, the active 4,430-chunk snapshot, and a temporary adapter for the deployment’s nine business procedures. The tool owner lacked visibility into the target view’s column metadata, so a DBA ran the review procedure’s SQL in an anonymous block against a separate test catalog.
+
+| Question or condition | Verified result |
+| --- | --- |
+| Current DB version and meaning of wait class | The Flow cited a dictionary query that returned `23.26.4.1.0` and a passage from `db/performance/wait-events.md`, lines 3–24. Direct SQL confirmed both the version and the cited chunk. |
+| Lock question with only the six starter columns approved | `PARTIAL`. The answer identified `WAIT_CLASS` and its pending request ID. The stored request linked to the passage the Flow had read. |
+| Same question after approving `WAIT_CLASS` | The same stored Agent returned `SUCCEEDED`. Its empty result matched a direct query for current enqueue lock waits. |
+| Same question while one session waited on a test row lock | `SUCCEEDED` with one row in wait class `Application`. Direct queries immediately before and after the run confirmed the same session and wait class. |
+
+Separate database tests confirmed that concurrent requests for one column shared an ID and that a caller without view access received `ACCESS_UNAVAILABLE`.
+
+## Investigate slow application screens with the existing Agent
+
+**“Our application screens feel slow. Over the next minute, which five SQL statements added the most elapsed time, and how many times did each run?”** The existing investigation controller selects `top_sql_60s` and dispatches it through `RUN_TASK` as one serial action. All calls use the same stored Agent, including the follow-up.
+
+### Connect the tool
+
+Start SQLcl in this example directory. As the tool owner, apply the shared approval schema if needed, install the sampler, then connect it to the **package the stored Agent actually calls**. Back up the current package body first. Substitute its real name for `DB_ASSISTANT_FLOW` if your installation uses another name. The installer recognizes the investigation controller’s planner, dispatcher, worker and evidence code. On an unfamiliar implementation it stops before DDL and identifies the integration point. Keep these changes in the deployment’s package source when rebuilding it.
+
+```sql
+@schema/04_dictionary_requests.sql
+@run/install_top_sql_task.sql
+@run/connect_top_sql.sql DB_ASSISTANT_FLOW
+GRANT EXECUTE ON DBA_DICT_REQUEST TO APP_USER;
+GRANT EXECUTE ON DBA_TOP_SQL_TASK TO APP_USER;
+```
+
+A DBA grants the runtime account `SELECT ON SYS.V_$SQLSTATS`. The reviewer needs visibility of the view and its columns in `ALL_OBJECTS` and `ALL_TAB_COLUMNS`. Review `SQL_ID` (matching statements), `ELAPSED_TIME` (ranking) and `EXECUTIONS` (execution counts) using the existing column approval procedure. A fresh catalog requests all three. The demo starts with `SQL_ID` approved. Missing columns return together with individual request IDs and reasons. Approval applies to the catalog and the runtime account still needs the view privilege. [Review procedure](schema/04_dictionary_requests.sql) · [Oracle V$SQLSTATS](https://docs.oracle.com/en/database/oracle/oracle-database/26/refrn/V-SQLSTATS.html)
+
+### Run the question and the follow-up
+
+Use the runtime account in the target PDB. Find the Agent’s registered name and pass it to the first script. After a `PARTIAL` answer, review the listed requests and run that script again. After a successful measurement, run the second script **in the same SQLcl session** with the target ID your application uses for `conversation_context.target_id`.
+
+```sql
+SELECT agent_name FROM SYS.USER_AI_AGENTS;
+@run/execute_top_sql.sql DB_ASSISTANT_AGENT
+@run/explain_top_sql.sql YOUR_CONVERSATION_TARGET_ID
+```
+
+Both scripts call `DBMS_AI_AGENT.EXECUTE_AGENT`. The second asks whether the first-ranked statement ran frequently or accumulated more elapsed time per execution. It sends the previous successful observation in `request.conversation_context` and cites that interval. The portion of the execution budget available to the sampling action must exceed 65 seconds. [Measurement script](run/execute_top_sql.sql) · [Follow-up script](run/explain_top_sql.sql)
+
+The tool samples the current instance twice, 60 seconds apart, under the caller’s privileges. It matches SQL IDs seen in both samples, excludes decreasing counters and zero elapsed-time increases, and sorts by elapsed-time increase with SQL ID as a stable tie-breaker. It returns UTC sample times and up to five rows. Execution counts can be zero for in-flight work. The ratio of elapsed-time increase to execution-count increase is an interval estimate and is defined only for a positive count. Parallel execution can accumulate time across workers. [Sampler](run/install_top_sql_task.sql) · [Oracle column definitions](https://docs.oracle.com/en/database/oracle/oracle-database/26/refrn/V-SQLSTATS.html)
+
+### What the verified run returned
+
+On 2026-12-13, an isolated approval catalog on Oracle AI Database 23.26.4.1.0 started with `SQL_ID` approved. The same registered Agent returned `PARTIAL` with requests **#21** for `ELAPSED_TIME` and **#22** for `EXECUTIONS`. Approving #21 left only #22 on the next call. Once both were approved, the Agent returned five rows for **05:32:04.898–05:33:05.766 UTC**. Independent SQL over the same two samples reproduced every rank and both counters.
+
+| SQL alias | Elapsed time added (s) | Executions added |
+| --- | ---: | ---: |
+| SQL A | 25.762071 | 1,640 |
+| SQL B | 4.628897 | 145,439 |
+| SQL C | 3.716050 | 205 |
+| SQL D | 3.692368 | 204 |
+| SQL E | 3.677945 | 206 |
+
+The follow-up cited that original observation with zero new tool calls. SQL B ran about 89 times as often as A. A accumulated more elapsed time because its interval estimate was about 15.71 ms per execution, compared with 0.032 ms for B. These figures guide the next investigation. Linking a statement to the slow screen requires application evidence.
+
+A second run against the deployment’s existing approval catalog returned five rows over 60.739 seconds. Its follow-up cited the same observation with zero new calls. The original lock-wait question also succeeded and returned zero waiting sessions at that time.
 
 ## Refresh the knowledge SQL
 
